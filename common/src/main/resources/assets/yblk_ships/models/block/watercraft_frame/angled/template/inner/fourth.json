@@ -1,0 +1,146 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "from": [
+        0,
+        10,
+        11
+      ],
+      "to": [
+        16,
+        14,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            2,
+            16,
+            6
+          ],
+          "texture": "#plank"
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            16,
+            6
+          ],
+          "texture": "#plank"
+        },
+        "west": {
+          "uv": [
+            11,
+            2,
+            13,
+            6
+          ],
+          "texture": "#plank"
+        },
+        "east": {
+          "uv": [
+            3,
+            2,
+            5,
+            6
+          ],
+          "texture": "#plank"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        10,
+        0
+      ],
+      "to": [
+        5,
+        16,
+        11
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            0,
+            5,
+            11
+          ],
+          "texture": "#plank"
+        },
+        "north": {
+          "uv": [
+            11,
+            0,
+            13,
+            6
+          ],
+          "texture": "#plank"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            11,
+            6
+          ],
+          "texture": "#plank"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            16,
+            6
+          ],
+          "texture": "#plank"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        14,
+        11
+      ],
+      "to": [
+        16,
+        16,
+        13
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            11,
+            16,
+            13
+          ],
+          "texture": "#plank"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            13,
+            2
+          ],
+          "texture": "#plank"
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            5,
+            2
+          ],
+          "texture": "#plank"
+        }
+      }
+    }
+  ]
+}

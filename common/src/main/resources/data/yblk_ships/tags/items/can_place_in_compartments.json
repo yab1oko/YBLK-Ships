@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:barrel",
+    "minecraft:chest",
+    "minecraft:ender_chest",
+    "minecraft:furnace",
+    "minecraft:blast_furnace",
+    "minecraft:smoker",
+    "minecraft:stonecutter",
+    "minecraft:cartography_table",
+    "minecraft:smithing_table",
+    "minecraft:grindstone",
+    "minecraft:loom",
+    "minecraft:brewing_stand",
+    "minecraft:note_block",
+    "minecraft:jukebox",
+    "#yblk_ships:crafting_tables",
+    "#yblk_ships:shulker_boxes"
+  ]
+}

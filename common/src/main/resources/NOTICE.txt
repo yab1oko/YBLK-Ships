@@ -1,0 +1,4 @@
+YBLK Ships
+Earlier contributions: alekiponi, Traister101 and vexxel.
+Translations: Freeziu (PL), Windflame (RU), celdak (CZ).
+See LICENSE.txt for copyright and license terms.

@@ -1,0 +1,168 @@
+{
+  "mappings": {
+    "com/yab1oko/yblkships/mixins/accessors/ShulkerBoxMenuAccessor": {
+      "container": "f_40186_:Lnet/minecraft/world/Container;"
+    },
+    "com/yab1oko/yblkships/mixins/minecraft/PlayerModelMixin": {
+      "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/client/model/PlayerModel;m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V"
+    },
+    "com/yab1oko/yblkships/mixins/client/LocalPlayerMixin": {
+      "rideTick": "Lnet/minecraft/client/player/LocalPlayer;m_6083_()V"
+    },
+    "com/yab1oko/yblkships/mixins/client/SloopHoldPicker": {
+      "pick": "Lnet/minecraft/client/renderer/GameRenderer;m_109087_(F)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipSleep": {
+      "getBedOrientation": "Lnet/minecraft/world/entity/LivingEntity;m_21259_()Lnet/minecraft/core/Direction;",
+      "checkBedExists": "Lnet/minecraft/world/entity/LivingEntity;m_21334_()Z"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
+      "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/client/player/LocalPlayer;m_108637_()Z",
+      "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/GunAimInput": {
+      "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V",
+      "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
+      "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/GunAimScroll": {
+      "onScroll": "Lnet/minecraft/client/MouseHandler;m_91526_(JDD)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipInterpolation": {
+      "lerpTo": "Lnet/minecraft/world/entity/vehicle/Boat;m_6453_(DDDFFIZ)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/DoorHandPose": {
+      "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V": "Lcom/mojang/blaze3d/vertex/PoseStack;m_85836_()V",
+      "renderArmWithItem": "Lnet/minecraft/client/renderer/ItemInHandRenderer;m_109371_(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+    },
+    "com/yab1oko/yblkships/mixins/accessors/ExplosionAccessor": {
+      "toBlow": "f_46020_:Lit/unimi/dsi/fastutil/objects/ObjectArrayList;",
+      "hitPlayers": "f_46021_:Ljava/util/Map;",
+      "level": "f_46012_:Lnet/minecraft/world/level/Level;",
+      "x": "f_46013_:D",
+      "y": "f_46014_:D",
+      "z": "f_46015_:D",
+      "damageCalculator": "f_46019_:Lnet/minecraft/world/level/ExplosionDamageCalculator;",
+      "source": "f_46016_:Lnet/minecraft/world/entity/Entity;",
+      "radius": "f_46017_:F"
+    },
+    "com/yab1oko/yblkships/mixins/minecraft/FurnaceResultSlotMixin": {
+      "checkTakeAchievements": "Lnet/minecraft/world/inventory/FurnaceResultSlot;m_5845_(Lnet/minecraft/world/item/ItemStack;)V",
+      "Lnet/minecraft/world/inventory/FurnaceResultSlot;container:Lnet/minecraft/world/Container;": "Lnet/minecraft/world/inventory/FurnaceResultSlot;f_40218_:Lnet/minecraft/world/Container;"
+    },
+    "com/yab1oko/yblkships/mixins/deck/FleetCamera": {
+      "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
+      "setup": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"
+    },
+    "com/yab1oko/yblkships/mixins/client/CameraMixin": {
+      "setup": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"
+    },
+    "com/yab1oko/yblkships/mixins/minecraft/PlayerMixin": {
+      "interactOn": "Lnet/minecraft/world/entity/player/Player;m_36157_(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"
+    },
+    "com/yab1oko/yblkships/mixins/client/ArmorStandRendererMixin": {
+      "setupRotations(Lnet/minecraft/world/entity/decoration/ArmorStand;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V": "Lnet/minecraft/client/renderer/entity/ArmorStandRenderer;m_7523_(Lnet/minecraft/world/entity/decoration/ArmorStand;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V"
+    },
+    "com/yab1oko/yblkships/mixins/minecraft/LivingEntityMixin": {
+      "onClimbable": "Lnet/minecraft/world/entity/LivingEntity;m_6147_()Z"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipLadder": {
+      "onClimbable": "Lnet/minecraft/world/entity/LivingEntity;m_6147_()Z",
+      "aiStep": "Lnet/minecraft/world/entity/LivingEntity;m_8107_()V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/DeckMovement": {
+      "handleMovePlayer": "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;m_7185_(Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket;)V",
+      "tick": "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;m_9933_()V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
+      "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/world/entity/Entity;m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipFurnaceResult": {
+      "onTake": "Lnet/minecraft/world/inventory/FurnaceResultSlot;m_142406_(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V"
+    }
+  },
+  "data": {
+    "searge": {
+      "com/yab1oko/yblkships/mixins/accessors/ShulkerBoxMenuAccessor": {
+        "container": "f_40186_:Lnet/minecraft/world/Container;"
+      },
+      "com/yab1oko/yblkships/mixins/minecraft/PlayerModelMixin": {
+        "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/client/model/PlayerModel;m_6973_(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V"
+      },
+      "com/yab1oko/yblkships/mixins/client/LocalPlayerMixin": {
+        "rideTick": "Lnet/minecraft/client/player/LocalPlayer;m_6083_()V"
+      },
+      "com/yab1oko/yblkships/mixins/client/SloopHoldPicker": {
+        "pick": "Lnet/minecraft/client/renderer/GameRenderer;m_109087_(F)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipSleep": {
+        "getBedOrientation": "Lnet/minecraft/world/entity/LivingEntity;m_21259_()Lnet/minecraft/core/Direction;",
+        "checkBedExists": "Lnet/minecraft/world/entity/LivingEntity;m_21334_()Z"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
+        "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/client/player/LocalPlayer;m_108637_()Z",
+        "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/GunAimInput": {
+        "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V",
+        "startAttack": "Lnet/minecraft/client/Minecraft;m_202354_()Z",
+        "continueAttack": "Lnet/minecraft/client/Minecraft;m_91386_(Z)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/GunAimScroll": {
+        "onScroll": "Lnet/minecraft/client/MouseHandler;m_91526_(JDD)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipInterpolation": {
+        "lerpTo": "Lnet/minecraft/world/entity/vehicle/Boat;m_6453_(DDDFFIZ)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DoorHandPose": {
+        "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V": "Lcom/mojang/blaze3d/vertex/PoseStack;m_85836_()V",
+        "renderArmWithItem": "Lnet/minecraft/client/renderer/ItemInHandRenderer;m_109371_(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+      },
+      "com/yab1oko/yblkships/mixins/accessors/ExplosionAccessor": {
+        "toBlow": "f_46020_:Lit/unimi/dsi/fastutil/objects/ObjectArrayList;",
+        "hitPlayers": "f_46021_:Ljava/util/Map;",
+        "level": "f_46012_:Lnet/minecraft/world/level/Level;",
+        "x": "f_46013_:D",
+        "y": "f_46014_:D",
+        "z": "f_46015_:D",
+        "damageCalculator": "f_46019_:Lnet/minecraft/world/level/ExplosionDamageCalculator;",
+        "source": "f_46016_:Lnet/minecraft/world/entity/Entity;",
+        "radius": "f_46017_:F"
+      },
+      "com/yab1oko/yblkships/mixins/minecraft/FurnaceResultSlotMixin": {
+        "checkTakeAchievements": "Lnet/minecraft/world/inventory/FurnaceResultSlot;m_5845_(Lnet/minecraft/world/item/ItemStack;)V",
+        "Lnet/minecraft/world/inventory/FurnaceResultSlot;container:Lnet/minecraft/world/Container;": "Lnet/minecraft/world/inventory/FurnaceResultSlot;f_40218_:Lnet/minecraft/world/Container;"
+      },
+      "com/yab1oko/yblkships/mixins/deck/FleetCamera": {
+        "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/client/Camera;m_90566_(D)D",
+        "setup": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"
+      },
+      "com/yab1oko/yblkships/mixins/client/CameraMixin": {
+        "setup": "Lnet/minecraft/client/Camera;m_90575_(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V"
+      },
+      "com/yab1oko/yblkships/mixins/minecraft/PlayerMixin": {
+        "interactOn": "Lnet/minecraft/world/entity/player/Player;m_36157_(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"
+      },
+      "com/yab1oko/yblkships/mixins/client/ArmorStandRendererMixin": {
+        "setupRotations(Lnet/minecraft/world/entity/decoration/ArmorStand;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V": "Lnet/minecraft/client/renderer/entity/ArmorStandRenderer;m_7523_(Lnet/minecraft/world/entity/decoration/ArmorStand;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V"
+      },
+      "com/yab1oko/yblkships/mixins/minecraft/LivingEntityMixin": {
+        "onClimbable": "Lnet/minecraft/world/entity/LivingEntity;m_6147_()Z"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipLadder": {
+        "onClimbable": "Lnet/minecraft/world/entity/LivingEntity;m_6147_()Z",
+        "aiStep": "Lnet/minecraft/world/entity/LivingEntity;m_8107_()V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DeckMovement": {
+        "handleMovePlayer": "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;m_7185_(Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket;)V",
+        "tick": "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;m_9933_()V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
+        "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/world/entity/Entity;m_20272_(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipFurnaceResult": {
+        "onTake": "Lnet/minecraft/world/inventory/FurnaceResultSlot;m_142406_(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+gamemode spectator @a
+tp @a 0 207 0
+time set noon
+gamerule doDaylightCycle false
+weather clear
+wait 2400
+fill -30 194 -30 30 200 30 minecraft:blue_concrete hollow
+fill -29 195 -29 29 200 29 minecraft:water
+summon yblk_ships:drakkar 0 201 0 {Tags:["dk"],HullWood:"dark_oak",BuildStage:7,AnchorStage:1b}
+summon yblk_ships:fishing_launch 12 201 0 {Tags:["fl"],ShipyardStage:8,ShipyardFormat:2}
+summon yblk_ships:rowing_dinghy -12 201 0 {Tags:["rd"]}
+summon yblk_ships:sailing_sloop 0 201 14 {Tags:["sl"],SailSet:0b,JibSet:0b}
+wait 3000
+execute at @e[tag=dk,limit=1] run tp @a ~2.1 ~1.12 ~-4.05 facing ~0.83 ~2.22 ~-3.52
+wait 1800
+shot drakkar
+wait 600
+execute at @e[tag=fl,limit=1] run tp @a ~4.6 ~1.7 ~2.4 facing ~1 ~2.5 ~0.8
+wait 1500
+shot launch
+wait 500
+execute at @e[tag=rd,limit=1] run tp @a ~-3 ~1.6 ~-1.7 facing ~-.8 ~2.05 ~-.44
+wait 1400
+shot boat
+wait 500
+execute at @e[tag=sl,limit=1] run tp @a ~-2.8 ~1.18 ~2.7 facing ~-1.38 ~2.6 ~2
+wait 1600
+shot sloop

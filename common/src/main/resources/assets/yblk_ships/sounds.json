@@ -1,0 +1,35 @@
+{
+  "ship.lap": {
+    "sounds": [
+      "yblk_ships:ship/lap1",
+      "yblk_ships:ship/lap2",
+      "yblk_ships:ship/lap3",
+      "yblk_ships:ship/lap4"
+    ]
+  },
+  "ship.canvas": {
+    "sounds": [
+      "yblk_ships:ship/canvas1",
+      "yblk_ships:ship/canvas2",
+      "yblk_ships:ship/canvas3"
+    ]
+  },
+  "ship.creak": {
+    "sounds": [
+      "yblk_ships:ship/creak1",
+      "yblk_ships:ship/creak2"
+    ]
+  },
+  "ship.rope": {
+    "sounds": [
+      "yblk_ships:ship/rope1",
+      "yblk_ships:ship/rope3"
+    ]
+  },
+  "ship.wind": {
+    "sounds": [
+      "minecraft:ambient/nether/soulsand_valley/wind2",
+      "minecraft:ambient/nether/soulsand_valley/wind3"
+    ]
+  }
+}

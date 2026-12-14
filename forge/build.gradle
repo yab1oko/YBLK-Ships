@@ -1,0 +1,118 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = 'com.yab1oko'
+version = '1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+}
+
+jar {
+    manifest.attributes(
+        'Specification-Title': 'yblk_ships',
+        'Specification-Vendor': 'yab1oko',
+        'Specification-Version': '1',
+        'Implementation-Title': 'YBLK-Ships',
+        'Implementation-Version': project.version,
+        'Implementation-Vendor': 'yab1oko',
+        'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker',
+        'TweakOrder': '0',
+        'MixinConfigs': 'yblk_ships.mixins.json'
+    )
+    finalizedBy 'reobfJar'
+}
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+repositories {
+    if (gradle.startParameter.offline && project.hasProperty('jeiMirror')) {
+        maven { url = uri(project.property('jeiMirror')); content { includeGroup 'mezz.jei' } }
+    }
+    maven { url = 'https://maven.blamejared.com/' }
+    maven { url = 'https://www.cursemaven.com/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
+    compileOnly fg.deobf('curse.maven:jade-324717:4614153')
+    compileOnly fg.deobf('mezz.jei:jei-1.20.1-common-api:15.2.0.21')
+    compileOnly fg.deobf('mezz.jei:jei-1.20.1-forge-api:15.2.0.21')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none', '-nowarn']
+}
+// Published mixins retain SRG shadow names. GameTest runs in Mojang's namespace.
+def namedShadows = [
+    f_103376_: 'leftPants',
+    f_103377_: 'rightPants',
+    f_108611_: 'handsBusy',
+    f_108618_: 'input',
+    f_20899_: 'jumping',
+    f_20957_: 'lastClimbablePos',
+    f_38267_: 'lerpSteps',
+    f_90557_: 'xRot',
+    f_90558_: 'yRot',
+    f_90562_: 'eyeHeight',
+    f_90563_: 'eyeHeightOld',
+    f_9736_: 'clientIsFloating',
+    f_9743_: 'player',
+    m_5893_: 'openMenu',
+    m_90566_: 'getMaxZoom',
+    m_90568_: 'move',
+    m_90572_: 'setRotation',
+    m_90584_: 'setPosition',
+    m_90592_: 'getEntity',
+]
+def productionTests = providers.gradleProperty('productionTests').isPresent()
+def gameSources = tasks.register('prepareGameSources', Sync) {
+    inputs.property('namedShadows', namedShadows)
+    from sourceSets.main.java
+    if (productionTests) exclude '**/gametest/ShipSpawnTests.java', '**/gametest/SlotReloadTests.java', '**/gametest/FleetTests.java'
+    into layout.buildDirectory.dir('generated/gameTest/java')
+    filteringCharset = 'UTF-8'
+    filesMatching('**/mixins/**/*.java') {
+        filter { line -> line.replaceAll(/[fm]_[0-9]+_/) { key -> namedShadows[key] ?: key } }
+    }
+}
+sourceSets {
+    gameTest {
+        java.srcDir gameSources
+        resources.srcDirs = sourceSets.main.resources.srcDirs
+        if (productionTests) resources.srcDir '../qa/fixtures'
+        compileClasspath = sourceSets.main.compileClasspath
+        runtimeClasspath = output + sourceSets.main.runtimeClasspath - sourceSets.main.output
+    }
+}
+def gameTestDir = productionTests ? 'build/gametest-production' : 'build/gametest-flat'
+minecraft.runs {
+    gameTestServer {
+        workingDirectory file(gameTestDir)
+        if (productionTests) property 'yblkships.testCustomCosts', 'true'
+        else property 'yblkships.testLegacyHulls', 'true'
+        property 'mixin.env.disableRefMap', 'true'
+        args '--mixin', 'yblk_ships.mixins.json'
+        property 'forge.enabledGameTestNamespaces', 'yblk_ships'
+        mods {
+            yblk_ships { source sourceSets.gameTest }
+        }
+    }
+}
+
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def props = file(gameTestDir + '/server.properties')
+        props.parentFile.mkdirs()
+        props.text = 'level-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\n'
+    }
+}

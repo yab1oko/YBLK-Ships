@@ -1,0 +1,20 @@
+{
+  "values": [
+    "yblk_ships:compartment_empty",
+    "yblk_ships:compartment_block",
+    "yblk_ships:compartment_barrel",
+    "yblk_ships:compartment_chest",
+    "yblk_ships:compartment_ender_chest",
+    "yblk_ships:compartment_shulker_box",
+    "yblk_ships:compartment_furnace",
+    "yblk_ships:compartment_blast_furnace",
+    "yblk_ships:compartment_smoker",
+    "yblk_ships:compartment_brewing_stand",
+    "yblk_ships:compartment_crafting_table",
+    "yblk_ships:compartment_stonecutter",
+    "yblk_ships:compartment_cartography_table",
+    "yblk_ships:compartment_smithing_table",
+    "yblk_ships:compartment_note_block",
+    "yblk_ships:compartment_jukebox"
+  ]
+}

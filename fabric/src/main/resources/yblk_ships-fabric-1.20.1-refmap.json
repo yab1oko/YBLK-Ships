@@ -1,0 +1,110 @@
+{
+  "mappings": {
+    "com/yab1oko/yblkships/fabric/client/mixin/FittingPicker": {
+      "pick": "Lnet/minecraft/class_757;method_3190(F)V"
+    },
+    "com/yab1oko/yblkships/fabric/client/mixin/RowingArms": {
+      "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/class_591;method_17087(Lnet/minecraft/class_1309;FFFFF)V"
+    },
+    "com/yab1oko/yblkships/fabric/client/mixin/RowingCamera": {
+      "Lnet/minecraft/client/Camera;setRotation(FF)V": "Lnet/minecraft/class_4184;method_19325(FF)V",
+      "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
+      "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/class_1297;method_17835(Lnet/minecraft/class_243;)Lnet/minecraft/class_243;"
+    },
+    "com/yab1oko/yblkships/mixins/deck/DeckMovement": {
+      "handleMovePlayer": "Lnet/minecraft/class_3244;method_12063(Lnet/minecraft/class_2828;)V",
+      "tick": "Lnet/minecraft/class_3244;method_18784()V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/DoorHandPose": {
+      "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V": "Lnet/minecraft/class_4587;method_22903()V",
+      "renderArmWithItem": "Lnet/minecraft/class_759;method_3228(Lnet/minecraft/class_742;FFLnet/minecraft/class_1268;FLnet/minecraft/class_1799;FLnet/minecraft/class_4587;Lnet/minecraft/class_4597;I)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/FleetCamera": {
+      "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/class_4184;method_19318(D)D",
+      "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipFurnaceResult": {
+      "onTake": "Lnet/minecraft/class_1719;method_7667(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipInterpolation": {
+      "lerpTo": "Lnet/minecraft/class_1690;method_5759(DDDFFIZ)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipLadder": {
+      "aiStep": "Lnet/minecraft/class_1309;method_6007()V",
+      "onClimbable": "Lnet/minecraft/class_1309;method_6101()Z"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipSleep": {
+      "checkBedExists": "Lnet/minecraft/class_1309;method_18406()Z",
+      "getBedOrientation": "Lnet/minecraft/class_1309;method_18401()Lnet/minecraft/class_2350;"
+    },
+    "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
+      "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/class_746;method_3144()Z",
+      "startUseItem": "Lnet/minecraft/class_310;method_1583()V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/GunAimInput": {
+      "startUseItem": "Lnet/minecraft/class_310;method_1583()V",
+      "startAttack": "Lnet/minecraft/class_310;method_1536()Z",
+      "continueAttack": "Lnet/minecraft/class_310;method_1590(Z)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/GunAimScroll": {
+      "onScroll": "Lnet/minecraft/class_312;method_1598(JDD)V"
+    }
+  },
+  "data": {
+    "named:intermediary": {
+      "com/yab1oko/yblkships/fabric/client/mixin/FittingPicker": {
+        "pick": "Lnet/minecraft/class_757;method_3190(F)V"
+      },
+      "com/yab1oko/yblkships/fabric/client/mixin/RowingArms": {
+        "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/class_591;method_17087(Lnet/minecraft/class_1309;FFFFF)V"
+      },
+      "com/yab1oko/yblkships/fabric/client/mixin/RowingCamera": {
+        "Lnet/minecraft/client/Camera;setRotation(FF)V": "Lnet/minecraft/class_4184;method_19325(FF)V",
+        "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
+        "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/class_1297;method_17835(Lnet/minecraft/class_243;)Lnet/minecraft/class_243;"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DeckMovement": {
+        "handleMovePlayer": "Lnet/minecraft/class_3244;method_12063(Lnet/minecraft/class_2828;)V",
+        "tick": "Lnet/minecraft/class_3244;method_18784()V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DoorHandPose": {
+        "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V": "Lnet/minecraft/class_4587;method_22903()V",
+        "renderArmWithItem": "Lnet/minecraft/class_759;method_3228(Lnet/minecraft/class_742;FFLnet/minecraft/class_1268;FLnet/minecraft/class_1799;FLnet/minecraft/class_4587;Lnet/minecraft/class_4597;I)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/FleetCamera": {
+        "Lnet/minecraft/client/Camera;getMaxZoom(D)D": "Lnet/minecraft/class_4184;method_19318(D)D",
+        "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipFurnaceResult": {
+        "onTake": "Lnet/minecraft/class_1719;method_7667(Lnet/minecraft/class_1657;Lnet/minecraft/class_1799;)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipInterpolation": {
+        "lerpTo": "Lnet/minecraft/class_1690;method_5759(DDDFFIZ)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipLadder": {
+        "aiStep": "Lnet/minecraft/class_1309;method_6007()V",
+        "onClimbable": "Lnet/minecraft/class_1309;method_6101()Z"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipSleep": {
+        "checkBedExists": "Lnet/minecraft/class_1309;method_18406()Z",
+        "getBedOrientation": "Lnet/minecraft/class_1309;method_18401()Lnet/minecraft/class_2350;"
+      },
+      "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
+        "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/class_746;method_3144()Z",
+        "startUseItem": "Lnet/minecraft/class_310;method_1583()V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/GunAimInput": {
+        "startUseItem": "Lnet/minecraft/class_310;method_1583()V",
+        "startAttack": "Lnet/minecraft/class_310;method_1536()Z",
+        "continueAttack": "Lnet/minecraft/class_310;method_1590(Z)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/GunAimScroll": {
+        "onScroll": "Lnet/minecraft/class_312;method_1598(JDD)V"
+      }
+    }
+  }
+}

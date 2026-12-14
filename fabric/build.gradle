@@ -1,0 +1,70 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+group = 'com.yab1oko'
+version = '1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+repositories {
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://www.cursemaven.com' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.16.9'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-gametest-api-v1:1.2.13+1802ada577'
+    compileOnly 'mezz.jei:jei-1.20.1-common-api:15.2.0.21'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none', '-nowarn']
+}
+// Keep the test fixture and entrypoint selection out of the normal build.
+def productionTests = providers.gradleProperty('productionTests').isPresent()
+if (productionTests) {
+    layout.buildDirectory.set(file('build/production-tests'))
+    processResources {
+        from '../qa/fixtures'
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replaceFirst(/"fabric-gametest":\[[^\]]+\]/,
+                '"fabric-gametest":["com.yab1oko.yblkships.fabric.ReleaseTests"]') }
+        }
+    }
+    jar.doFirst { throw new GradleException('Build release jars without -PproductionTests') }
+}
+loom {
+    runs {
+        gameTestServer {
+            server()
+            name 'YBLK Ships GameTest'
+            vmArg '-Dfabric-api.gametest'
+            if (productionTests) vmArg '-Dyblkships.testCustomCosts=true'
+            else vmArg '-Dyblkships.testLegacyHulls=true'
+            runDir(productionTests ? 'build/gametest-production' : 'build/gametest')
+        }
+    }
+}
+
+// Loom shares the resource output with the generated refmap. Only reset our asset
+// subtree, so removed texture variants cannot leak into subsequent JARs.
+tasks.named('processResources') {
+    doFirst {
+        project.delete(layout.buildDirectory.dir('resources/main/assets/yblk_ships'))
+    }
+}
+
+// Loom can retain deleted resources when remapping over an existing archive.
+tasks.named('remapJar') {
+    doFirst { project.delete(archiveFile.get().asFile) }
+}

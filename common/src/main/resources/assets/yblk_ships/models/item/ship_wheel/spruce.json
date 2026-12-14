@@ -1,0 +1,7 @@
+{
+  "parent": "yblk_ships:item/ship_wheel/frame",
+  "textures": {
+    "wood": "yblk_ships:item/ship_wheel/spruce",
+    "end": "minecraft:block/stripped_spruce_log_top"
+  }
+}

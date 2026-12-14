@@ -1,0 +1,6 @@
+{
+  "parent": "yblk_ships:block/watercraft_frame/angled/template/outer/third",
+  "textures": {
+    "plank": "minecraft:block/oak_planks"
+  }
+}

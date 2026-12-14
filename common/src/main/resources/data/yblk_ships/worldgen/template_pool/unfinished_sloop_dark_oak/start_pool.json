@@ -1,0 +1,15 @@
+{
+  "name": "yblk_ships:unfinished_sloop_dark_oak/start_pool",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "location": "yblk_ships:unfinished_sloop_dark_oak",
+        "processors": "minecraft:empty",
+        "projection": "rigid",
+        "element_type": "minecraft:single_pool_element"
+      }
+    }
+  ]
+}

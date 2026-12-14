@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "minecraft:stripped_oak_log"
+    }
+  },
+  "pattern": [
+    "  S",
+    " SS",
+    "SS "
+  ],
+  "result": {
+    "count": 5,
+    "item": "yblk_ships:watercraft_frame_angled"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "tag": "minecraft:wooden_slabs"
+    },
+    "S": {
+      "tag": "forge:rods/wooden"
+    }
+  },
+  "pattern": [
+    "  S",
+    " S ",
+    "L  "
+  ],
+  "result": {
+    "item": "yblk_ships:oar"
+  },
+  "show_notification": true
+}

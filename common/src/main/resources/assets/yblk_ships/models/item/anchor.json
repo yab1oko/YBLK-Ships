@@ -1,0 +1,11 @@
+{
+  "parent": "yblk_ships:item/icon/anchor",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "yblk_ships:item/held/anchor"
+    }
+  ]
+}

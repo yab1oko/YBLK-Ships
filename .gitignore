@@ -1,0 +1,24 @@
+__pycache__/
+*.class
+*.pyc
+.env
+.env.*
+/qa/tests/
+/qa/tmp/
+/qa/review.jpg
+/qa/client/*
+!/qa/client/screenshots/
+
+/recovery/
+.gradle/
+build/
+run/
+*.log
+.idea/
+*.iml
+
+# Local build archives and patch utilities
+/original/
+/release/
+/AnchorPatch.java
+/build.py

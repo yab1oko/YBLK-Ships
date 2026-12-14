@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "pattern": [
+    " I ",
+    "III"
+  ],
+  "result": {
+    "item": "yblk_ships:oarlock"
+  },
+  "show_notification": true
+}
