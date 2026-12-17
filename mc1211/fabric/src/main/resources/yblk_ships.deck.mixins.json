@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.yab1oko.yblkships.mixins.deck",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "DeckStance", "CrewHands",
+    "DeckStride",
+    "ImpactParticles",
+    "LampEmission",
+    "ShipUseInput",
+    "GunAimInput",
+    "GunAimScroll",
+    "ShipInterpolation",
+    "OceanPose",
+    "FleetCamera",
+    "DoorHandPose"
+  ],
+  "mixins": [
+    "CabinCollision",
+    "HullBlast",
+    "ShipLadder",
+    "DeckMovement",
+    "ShipSleep",
+    "ShipFurnaceResult"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

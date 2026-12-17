@@ -1,0 +1,6 @@
+{
+  "parent": "yblk_ships:block/watercraft_frame/angled/template/straight/fourth",
+  "textures": {
+    "plank": "minecraft:block/mangrove_planks"
+  }
+}

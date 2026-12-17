@@ -1,0 +1,39 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.yab1oko.yblkships.mixins",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "accessors.ExplosionAccessor",
+    "accessors.ShulkerBoxMenuAccessor",
+    "minecraft.FurnaceResultSlotMixin",
+    "minecraft.LivingEntityMixin",
+    "minecraft.PlayerMixin",
+    "deck.CabinCollision",
+    "deck.ShipLadder",
+    "deck.DeckMovement",
+    "deck.ShipSleep",
+    "deck.ShipFurnaceResult"
+  ],
+  "client": [
+    "deck.DeckStance", "deck.CrewHands",
+    "deck.DeckStride",
+    "deck.ImpactParticles",
+    "deck.LampEmission",
+    "deck.ShipUseInput",
+    "deck.GunAimInput",
+    "deck.GunAimScroll",
+    "deck.ShipInterpolation",
+    "deck.OceanPose",
+    "deck.FleetCamera",
+    "deck.DoorHandPose",
+    "client.ArmorStandRendererMixin",
+    "client.CameraMixin",
+    "client.SloopHoldPicker",
+    "client.LocalPlayerMixin",
+    "minecraft.PlayerModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

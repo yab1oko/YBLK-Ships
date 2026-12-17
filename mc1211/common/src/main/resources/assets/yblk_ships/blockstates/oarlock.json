@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "yblk_ships:block/oarlock",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "yblk_ships:block/oarlock"
+    },
+    "facing=south": {
+      "model": "yblk_ships:block/oarlock",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "yblk_ships:block/oarlock",
+      "uvlock": true,
+      "y": 270
+    }
+  }
+}

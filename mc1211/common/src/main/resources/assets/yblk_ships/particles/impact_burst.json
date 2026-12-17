@@ -1,0 +1,9 @@
+{
+  "textures": [
+    "yblk_ships:burst_cloud",
+    "yblk_ships:burst_flame",
+    "yblk_ships:burst_glow",
+    "yblk_ships:burst_ring",
+    "yblk_ships:burst_shard"
+  ]
+}

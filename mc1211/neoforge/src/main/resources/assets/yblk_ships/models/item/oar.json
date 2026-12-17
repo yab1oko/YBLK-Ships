@@ -1,0 +1,18 @@
+{
+  "parent": "neoforge:item/default",
+  "base": {
+    "parent": "yblk_ships:item/held/oar"
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "yblk_ships:item/icon/oar"
+    },
+    "ground": {
+      "parent": "yblk_ships:item/icon/oar"
+    },
+    "gui": {
+      "parent": "yblk_ships:item/icon/oar"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.77'
+}
+group = 'com.yab1oko'
+version = '1.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+def productionTests = providers.gradleProperty('productionTests').isPresent()
+def gameTestDir = project.findProperty('shipTestDir') ?: (productionTests ? 'build/production-test' : 'build/flat-test')
+
+neoForge {
+    version = '21.1.268'
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'yblk_ships'
+            if (productionTests) systemProperty 'yblkships.testCustomCosts', 'true'
+            else systemProperty 'yblkships.testLegacyHulls', 'true'
+            jvmArgument '-Xmx1500m'
+            jvmArgument '-XX:ActiveProcessorCount=3'
+            gameDirectory = file(gameTestDir)
+        }
+        client { client() }
+    }
+    mods { yblk_ships { sourceSet sourceSets.main } }
+}
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+    if (productionTests) {
+        java.exclude '**/gametest/ShipSpawnTests.java', '**/gametest/SlotReloadTests.java', '**/gametest/FleetTests.java'
+        resources.srcDir '../qa/fixtures'
+    }
+}
+repositories {
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    mavenCentral()
+}
+dependencies {
+    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.76.1.484'
+    compileOnly 'maven.modrinth:jade:j3kLnyzH'
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-proc:none','-Xmaxerrs','5000']
+}
+jar {
+    manifest.attributes('Implementation-Version': project.version)
+    exclude 'com/yab1oko/yblkships/gametest/**',
+            'data/yblk_ships/structure/harbour.nbt', 'data/yblk_ships/structure/water_test.nbt'
+}
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def props = file(gameTestDir + '/server.properties')
+        props.parentFile.mkdirs()
+        props.text = 'level-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\n'
+    }
+}
+
+if (project.hasProperty('captainNpc')) apply from: '../qa/captain/paired.gradle'

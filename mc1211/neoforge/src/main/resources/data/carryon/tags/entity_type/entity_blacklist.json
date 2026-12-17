@@ -1,0 +1,20 @@
+{
+  "values": [
+    "yblk_ships:cannonball",
+    "#yblk_ships:sloops",
+    "#yblk_ships:rowboats",
+    "#yblk_ships:vehicle_helpers",
+    "#yblk_ships:compartments",
+    "yblk_ships:sloop_construction/oak",
+    "yblk_ships:sloop_construction/spruce",
+    "yblk_ships:sloop_construction/birch",
+    "yblk_ships:sloop_construction/acacia",
+    "yblk_ships:sloop_construction/cherry",
+    "yblk_ships:sloop_construction/jungle",
+    "yblk_ships:sloop_construction/dark_oak",
+    "yblk_ships:sloop_construction/crimson",
+    "yblk_ships:sloop_construction/warped",
+    "yblk_ships:sloop_construction/mangrove",
+    "yblk_ships:sloop_construction/bamboo"
+  ]
+}

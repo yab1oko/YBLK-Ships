@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "yblk_ships:item/helm" },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "yblk_ships:item/ship_wheel/oak"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "yblk_ships:item/ship_wheel/spruce"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "yblk_ships:item/ship_wheel/birch"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "yblk_ships:item/ship_wheel/acacia"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "yblk_ships:item/ship_wheel/cherry"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 6
+      },
+      "model": "yblk_ships:item/ship_wheel/jungle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7
+      },
+      "model": "yblk_ships:item/ship_wheel/dark_oak"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 8
+      },
+      "model": "yblk_ships:item/ship_wheel/crimson"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "yblk_ships:item/ship_wheel/warped"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "yblk_ships:item/ship_wheel/mangrove"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "yblk_ships:item/ship_wheel/bamboo"
+    }
+  ]
+}

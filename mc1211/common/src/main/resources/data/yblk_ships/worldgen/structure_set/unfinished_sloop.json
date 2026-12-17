@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "yblk_ships:unfinished_sloop_birch",
+      "weight": 50
+    },
+    {
+      "structure": "yblk_ships:unfinished_sloop_cherry",
+      "weight": 1
+    },
+    {
+      "structure": "yblk_ships:unfinished_sloop_dark_oak",
+      "weight": 50
+    },
+    {
+      "structure": "yblk_ships:unfinished_sloop_oak",
+      "weight": 50
+    },
+    {
+      "structure": "yblk_ships:unfinished_sloop_spruce",
+      "weight": 50
+    }
+  ],
+  "placement": {
+    "salt": 1644568644,
+    "spacing": 24,
+    "separation": 10,
+    "type": "minecraft:random_spread"
+  }
+}

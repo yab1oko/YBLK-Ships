@@ -1,0 +1,26 @@
+
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId = "yblk_ships"
+version = "${file.jarVersion}"
+displayName = "YBLK Ships"
+logoFile = "icon.png"
+authors = "yab1oko"
+credits = "Translations: PL - Freeziu, RU - Windflame, CZ - celdak"
+description = '''Build sailing ships at the shipyard, walk their decks, fit out cabins and transport cargo with your crew.'''
+[[mixins]]
+config="yblk_ships.mixins.json"
+[[dependencies.yblk_ships]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.yblk_ships]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

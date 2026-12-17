@@ -1,0 +1,107 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+group = 'com.yab1oko'
+version = '1.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+repositories {
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://www.cursemaven.com' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.17.3'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.6+1.21.1'
+
+    compileOnly 'mezz.jei:jei-1.21.1-common-api:19.76.1.484'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-nowarn']
+}
+// Include the named NPC development JAR only in the paired GameTest workspace.
+def captainNpc = providers.gradleProperty('captainNpc')
+if (captainNpc.isPresent()) {
+    layout.buildDirectory.set(file('build/captain-tests'))
+    sourceSets.main.java.srcDirs '../qa/captain/common', '../qa/captain/fabric'
+    repositories { maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } } }
+    def npcProperties = new Properties()
+    file(captainNpc.get() + '/../gradle.properties').withInputStream { npcProperties.load(it) }
+    dependencies {
+        implementation files(file(captainNpc.get() + "/fabric/build/devlibs/yblk_npc-fabric-${npcProperties.mod_version}-dev.jar"))
+        modImplementation 'maven.modrinth:forge-config-api-port:N5qzq0XV'
+        implementation 'com.electronwill.night-config:core:3.8.0'
+        implementation 'com.electronwill.night-config:toml:3.8.0'
+    }
+    processResources {
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replaceFirst(/"fabric-gametest":\[[^\]]+\]/,
+                '"fabric-gametest":["com.yab1oko.yblkships.drakkar.CaptainTests"]') }
+        }
+    }
+    jar.doFirst { throw new GradleException('Build release jars without -PcaptainNpc') }
+}
+
+// Keep the test fixture and entrypoint selection out of the normal build.
+def productionTests = providers.gradleProperty('productionTests').isPresent()
+if (productionTests) {
+    layout.buildDirectory.set(file('build/production-tests'))
+    processResources {
+        from '../qa/fixtures'
+        filesMatching('fabric.mod.json') {
+            filter { line -> line.replaceFirst(/"fabric-gametest":\[[^\]]+\]/,
+                '"fabric-gametest":["com.yab1oko.yblkships.fabric.ReleaseTests"]') }
+        }
+    }
+    jar.doFirst { throw new GradleException('Build release jars without -PproductionTests') }
+}
+loom {
+    runs {
+        gameTestServer {
+            server()
+            name 'YBLK Ships GameTest'
+            vmArg '-Dfabric-api.gametest'
+            if (productionTests) vmArg '-Dyblkships.testCustomCosts=true'
+            else vmArg '-Dyblkships.testLegacyHulls=true'
+            runDir(project.findProperty('shipTestDir') ?: (captainNpc.isPresent() ? 'build/gametest-captain/' + UUID.randomUUID() : productionTests ? 'build/gametest-production' : 'build/gametest'))
+        }
+    }
+}
+
+// Loom shares the resource output with the generated refmap. Only reset our asset
+// subtree, so removed texture variants cannot leak into subsequent JARs.
+tasks.named('processResources') {
+    doFirst {
+        project.delete(layout.buildDirectory.dir('resources/main/assets/yblk_ships'))
+    }
+}
+
+// Loom can retain deleted resources when remapping over an existing archive.
+tasks.named('remapJar') {
+    doFirst { project.delete(archiveFile.get().asFile) }
+}
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs','3000'] }
+
+loom { mixin { useLegacyMixinAp = false } }
+
+// Keep server fixtures available on the test classpath only.
+tasks.named('jar') {
+    exclude 'com/yab1oko/yblkships/gametest/**',
+            'com/yab1oko/yblkships/fabric/*Tests*.class',
+            'data/yblk_ships/structure/harbour.nbt', 'data/yblk_ships/structure/water_test.nbt'
+    filesMatching('fabric.mod.json') {
+        filter { line -> line.replaceFirst(/"fabric-gametest":\[[^\]]+\],/, '') }
+    }
+}

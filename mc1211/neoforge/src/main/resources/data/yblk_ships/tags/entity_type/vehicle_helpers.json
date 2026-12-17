@@ -1,0 +1,12 @@
+{
+  "values": [
+    "yblk_ships:vehicle_part",
+    "yblk_ships:vehicle_cleat",
+    "yblk_ships:vehicle_collider",
+    "yblk_ships:vehicle_switch_sail",
+    "yblk_ships:vehicle_anchor",
+    "yblk_ships:vehicle_construction",
+    "yblk_ships:vehicle_switch_windlass",
+    "yblk_ships:vehicle_mast"
+  ]
+}

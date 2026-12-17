@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "yblk_ships:entity/cannon"
+    },
+    {
+      "type": "minecraft:unstitch",
+      "resource": "yblk_ships:entity/rowing_dinghy/3",
+      "divisor_x": 32,
+      "divisor_y": 32,
+      "regions": [
+        {
+          "sprite": "yblk_ships:block/oarlock",
+          "x": 0,
+          "y": 0,
+          "width": 16,
+          "height": 16
+        }
+      ]
+    }
+  ]
+}

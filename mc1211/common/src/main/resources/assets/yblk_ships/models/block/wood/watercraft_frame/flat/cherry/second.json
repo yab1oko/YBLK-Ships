@@ -1,0 +1,6 @@
+{
+  "parent": "yblk_ships:block/watercraft_frame/flat/template/second",
+  "textures": {
+    "plank": "minecraft:block/cherry_planks"
+  }
+}

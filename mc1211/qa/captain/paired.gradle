@@ -1,0 +1,26 @@
+// Only enabled by -PcaptainNpc=<path to the NPC mc1211 directory>.
+// Use a fresh game directory and keep test sources out of the release archive.
+def npc = providers.gradleProperty('captainNpc')
+if (npc.isPresent()) {
+    def npcProperties = new Properties()
+    file(npc.get() + '/../gradle.properties').withInputStream { npcProperties.load(it) }
+    def pairedJar = file(npc.get() + "/neoforge/build/libs/YBLK NPC_neoforge_1.21.1_${npcProperties.mod_version}.jar")
+    if (!pairedJar.isFile()) throw new GradleException("Build the 1.21.1 NeoForge NPC JAR first: " + pairedJar)
+    sourceSets.main.java {
+        srcDirs '../qa/captain/common', '../qa/captain/neoforge'
+        exclude '**/gametest/**'
+    }
+    dependencies { implementation files(pairedJar) }
+    def testWorld = file("build/captain-tests/" + UUID.randomUUID())
+    neoForge.runs.gameTestServer {
+        gameDirectory = testWorld
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'yblk_ships'
+    }
+    tasks.named('runGameTestServer') {
+        doFirst {
+            testWorld.mkdirs()
+            new File(testWorld, 'server.properties').text = 'level-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\n'
+        }
+    }
+    tasks.named('jar') { doFirst { throw new GradleException('Build without -PcaptainNpc for release') } }
+}

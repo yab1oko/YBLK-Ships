@@ -1,0 +1,1059 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/straight",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/first",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "0|1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/second",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/third",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/fourth",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 90
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 180
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 270
+      },
+      "when": {
+        "facing": "north",
+        "frame_processed": "3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/straight"
+      },
+      "when": {
+        "facing": "south",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/first"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "0|1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/second"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/third"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/fourth"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 270
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner"
+      },
+      "when": {
+        "facing": "south",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer"
+      },
+      "when": {
+        "facing": "south",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth"
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 90
+      },
+      "when": {
+        "facing": "south",
+        "frame_processed": "3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/straight",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/first",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "0|1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/second",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/third",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/fourth",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner"
+      },
+      "when": {
+        "facing": "west",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first"
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second"
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third"
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth"
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 90
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 180
+      },
+      "when": {
+        "facing": "west",
+        "frame_processed": "3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/straight",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/first",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "0|1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/second",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "1|2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/third",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "2|3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/straight/fourth",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "3",
+        "shape": "straight"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "1|2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "2|3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 180
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "3",
+        "shape": "inner_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/inner",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/first",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "0|1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/second",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "1|2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/third",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "2|3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/inner/fourth",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "3",
+        "shape": "inner_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "1|2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "2|3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth",
+        "y": 270
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "3",
+        "shape": "outer_left"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/watercraft_frame/angled/outer"
+      },
+      "when": {
+        "facing": "east",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/first"
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "0|1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/second"
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "1|2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/third"
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "2|3",
+        "shape": "outer_right"
+      }
+    },
+    {
+      "apply": {
+        "model": "yblk_ships:block/wood/watercraft_frame/angled/dark_oak/outer/fourth"
+      },
+      "when": {
+        "facing": "east",
+        "frame_processed": "3",
+        "shape": "outer_right"
+      }
+    }
+  ]
+}
