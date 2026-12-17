@@ -56,6 +56,7 @@ final class HullCracks {
     }
 
     static void draw(WoodenShip ship, DrakkarRenderer.Batch batch, PoseStack pose, MultiBufferSource buffers, int light) {
+        if(!ship.hullScars().isEmpty()) BreachMarks.draw(ship,batch,pose,buffers,light);
         draw(ship.damageFraction(), ship.wood().getSerializedName(), batch, pose, buffers, light);
     }
 

@@ -55,12 +55,20 @@ final class DeckSeats {
         return ship.position().add(point.yRot((float)-Math.toRadians(ship.getYRot())));
     }
 
+    int crewStation(Entity rider) {
+        int seat=assignedSeat(rider);
+        return seat>=0 && seat<sides.length ? sides[seat] : -1;
+    }
+
     Vec3 sidePosition(Entity passenger) {
-        if (!(passenger instanceof Player)) return null;
+        if (!(passenger instanceof Player)) {
+            int gun=crewStation(passenger);
+            if (!(ship instanceof Brig) || gun<0 || !((Brig)ship).hardware().installed(gun))return null;
+        }
         Vec3 point = station(assignedSeat(passenger));
         if (point == null) return null;
         int slot = sides[assignedSeat(passenger)];
-        if (((ShipHardware.Owner) ship).hardware().installed(slot)) {
+        if (!CrewPost.standing(passenger) && ((ShipHardware.Owner) ship).hardware().installed(slot)) {
             float yaw = ((ShipHardware.Owner) ship).hardware().restYaw(slot);
             passenger.setYBodyRot(yaw);
         }
@@ -137,6 +145,25 @@ final class DeckSeats {
         }
 
         return false;
+    }
+
+    boolean swapHelm(LivingEntity next) {
+        LivingEntity previous = pilot();
+        if (previous == null || next == previous) return false;
+        if (!ship.hasPassenger(next)) {
+            for (int i=1;i<Math.min(5,capacity());i++) {
+                if (ship instanceof Coaster c && !c.weatherDeck().fitting(i-1).isEmpty()) continue;
+                if (board(next,i)) break;
+            }
+        }
+        if (!ship.hasPassenger(next)) return false;
+        int other = index(next);
+        if (other < 1 || other >= 5) return false;
+        CompoundTag map = ship.getEntityData().get(slots).copy();
+        map.putUUID("0", next.getUUID());
+        map.putUUID(Integer.toString(other), previous.getUUID());
+        ship.getEntityData().set(slots,map);
+        return true;
     }
 
     boolean seatAnimal(net.minecraft.world.entity.Mob mob) {

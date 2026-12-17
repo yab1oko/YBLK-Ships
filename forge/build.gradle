@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.yab1oko'
-version = '1.0'
+version = '1.2'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
@@ -93,7 +93,25 @@ sourceSets {
         runtimeClasspath = output + sourceSets.main.runtimeClasspath - sourceSets.main.output
     }
 }
-def gameTestDir = productionTests ? 'build/gametest-production' : 'build/gametest-flat'
+// Optional paired server suite. The NPC workspace must already be built.
+def captainNpc = providers.gradleProperty('captainNpc')
+def captainDir = captainNpc.isPresent() ? 'build/gametest-captain/' + UUID.randomUUID() : null
+if (captainNpc.isPresent()) {
+    def npc = file(captainNpc.get())
+    gameSources.configure {
+        from '../qa/captain/common', '../qa/captain/forge'
+        exclude '**/gametest/ReleaseTests.java', '**/gametest/ShipSpawnTests.java', '**/gametest/SlotReloadTests.java', '**/gametest/FleetTests.java'
+    }
+    sourceSets.gameTest.compileClasspath += files(new File(npc,'build/classes/java/main'))
+    def npcDev = tasks.register('captainTestNpc', Jar) {
+        archiveFileName = 'yblk-npc-dev.jar'
+        destinationDirectory = file(captainDir + '/mods')
+        from new File(npc,'build/classes/java/main'), new File(npc,'build/resources/main')
+        manifest.attributes('Implementation-Version':'1.4.6')
+    }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn npcDev }
+}
+def gameTestDir = project.findProperty('shipTestDir') ?: (captainNpc.isPresent() ? captainDir : productionTests ? 'build/gametest-production' : 'build/gametest-flat')
 minecraft.runs {
     gameTestServer {
         workingDirectory file(gameTestDir)
@@ -115,4 +133,10 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
         props.parentFile.mkdirs()
         props.text = 'level-type=minecraft:flat\ngenerate-structures=false\nserver-ip=127.0.0.1\nserver-port=0\n'
     }
+}
+
+// GameTest fixtures belong only on the development classpath.
+tasks.named('jar') {
+    exclude 'com/yab1oko/yblkships/gametest/**',
+            'data/yblk_ships/structures/harbour.nbt', 'data/yblk_ships/structures/water_test.nbt'
 }

@@ -119,6 +119,7 @@ public final class DeckWalking {
                     floor = this.ship.getY() + basex + local.y;
                 }
 
+                if (unsupported(this.ship,local,floor-this.ship.getY())) continue;
                 double height = p.getY() - floor;
                 if (!(height > 0.2)
                     && height >= -1.4
@@ -133,7 +134,20 @@ public final class DeckWalking {
         }
     }
 
+    private static boolean unsupported(Entity ship,Vec3 local,double floor) {
+        if(!(ship instanceof com.yab1oko.yblkships.drakkar.WoodenShip hull))return false;
+        return com.yab1oko.yblkships.drakkar.HullLeaks.foundering(hull)>=5
+            || com.yab1oko.yblkships.drakkar.TimberCuts.unsupported(ship,local,floor);
+    }
+
     static double animalFloor(Entity ship,Vec3 local) {
+        if(ship instanceof com.yab1oko.yblkships.drakkar.WoodenShip s
+                && com.yab1oko.yblkships.drakkar.DamageControl.leaving(s))return Double.NaN;
+        double support=deckFloor(ship,local);
+        return unsupported(ship,local,support)?Double.NaN:support;
+    }
+
+    private static double deckFloor(Entity ship,Vec3 local) {
         if (ship instanceof Brig b) {
             if (local.y>3.7 && b.onCabinRoof(local)) return 4.25;
             return b.onDeck(local)?b.deckHeight(local.z):Double.NaN;
@@ -151,7 +165,11 @@ public final class DeckWalking {
         if (ship instanceof com.yab1oko.yblkships.rowboat.YblkRowboat boat && !boat.sloop()) return false;
         float heading=ship.getYRot()*Mth.DEG_TO_RAD;
         Vec3 local=near.subtract(ship.position()).yRot(heading);
-        for (double z:new double[]{local.z,1,-1,2,-2,0}) for (double x:new double[]{.8,-.8,0}) {
+        // Land on the same side as the last airborne frame. When occupied,
+        // try the next patch of deck before falling back to the centre.
+        double side=Math.copySign(.8,local.x);
+        double[] xs=ship instanceof Brig ? new double[]{Math.max(-1.6,Math.min(1.6,local.x)),side,0,-side} : new double[]{side,-side,0};
+        for (double z:new double[]{local.z,1,-1,2,-2,0}) for (double x:xs) {
             double floor=animalFloor(ship,new Vec3(x,0,z));
             if (!Double.isFinite(floor)) continue;
             Vec3 feet=ship.position().add(new Vec3(x,floor+.025,z).yRot(-heading));
@@ -346,6 +364,7 @@ public final class DeckWalking {
                         if (!roofx) {
                             if (contact.lift==0 && Math.abs(local.x)>=3.04 && Math.signum(contact.local.x)*delta.x>0) {
                                 for (Vec3 foot:brigx.hardware().ladders()) {
+                                    if (foot.y>1.0) continue;
                                     if (Math.signum(foot.x)!=Math.signum(local.x) || Math.abs(local.z-foot.z)>.85) continue;
                                     Vec3 rung=new Vec3(foot.x,brigx.deckHeight(foot.z)-.12,foot.z).yRot(-ship.getYRot()*Mth.DEG_TO_RAD);
                                     player.setPos(ship.position().add(rung));
@@ -373,6 +392,7 @@ public final class DeckWalking {
                         float targetBob = contact.lift == 0 ? Math.min(.085F, stride * .4F) : 0F;
                         player.bob = Mth.lerp(.32F, player.oBob, targetBob);
                     }
+                    if(contact.lift<=0 && unsupported(ship,local,floor-ship.getY()))return false;
                     contact.local = local;
                     Vec3 feet = ship.position().add(local.yRot((float)(-Math.toRadians(ship.getYRot()))));
                     player.setPos(feet.x, floor + contact.lift, feet.z);

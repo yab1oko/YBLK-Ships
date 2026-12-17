@@ -16,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({ItemInHandRenderer.class})
 abstract class DoorHandPose {
+    @Inject(method="renderArmWithItem",at=@At("HEAD"),cancellable=true)
+    private void strikeTimber(AbstractClientPlayer player,float partial,float pitch,InteractionHand hand,
+            float swing,ItemStack held,float equip,PoseStack pose,MultiBufferSource buffers,int light,CallbackInfo ci) {
+        if(com.yab1oko.yblkships.client.HammerPose.render(player,partial,hand,held,pose,buffers,light))ci.cancel();
+    }
+
     @Inject(
         method = {"renderArmWithItem"},
         at = {@At(

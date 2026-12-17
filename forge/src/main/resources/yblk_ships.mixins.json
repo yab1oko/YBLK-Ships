@@ -12,6 +12,7 @@
     "deck.CabinCollision","deck.ShipLadder","deck.DeckMovement","deck.ShipSleep","deck.ShipFurnaceResult"
   ],
   "client": [
+    "deck.DeckStance", "deck.CrewHands", "deck.DeckStride",
     "deck.ImpactParticles",
     "deck.LampEmission",
     "deck.ShipUseInput","deck.GunAimInput","deck.GunAimScroll","deck.ShipInterpolation","deck.OceanPose", "deck.FleetCamera","deck.DoorHandPose",

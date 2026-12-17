@@ -44,7 +44,29 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.drakkar.HullEquipment, HullTarget {
+public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.drakkar.HullEquipment, HullTarget, CaptainApi.Vessel {
+    private final CaptainHelm captainHelm = new CaptainHelm();
+    private static final EntityDataAccessor<CompoundTag> SCARS = SynchedEntityData.defineId(WoodenShip.class, EntityDataSerializers.COMPOUND_TAG);
+    public CompoundTag hullScars() { return entityData.get(SCARS); }
+    void hullScars(CompoundTag state) { entityData.set(SCARS,state); }
+    NavalBattle battle;
+    public boolean inFactionBattle() { return battle!=null; }
+    public boolean engagedWith(WoodenShip other) { return battle!=null && other!=this && other.battle==battle; }
+    boolean restorePilot(net.minecraft.world.entity.Mob npc) { return false; }
+    private static final EntityDataAccessor<CompoundTag> PASSAGE = SynchedEntityData.defineId(WoodenShip.class, EntityDataSerializers.COMPOUND_TAG);
+    CompoundTag transfer() { return entityData.get(PASSAGE); }
+    void transfer(CompoundTag tag) { entityData.set(PASSAGE,tag); }
+    /** One full NPC stroke per 32 ticks. Keep player input and propulsion unchanged. */
+    @Override public float getRowingTime(int side, float partialTick) {
+        float phase = super.getRowingTime(side, partialTick);
+        return getControllingPassenger() instanceof net.minecraft.world.entity.Mob ? phase * .5F : phase;
+    }
+
+    @Override public void setPaddleState(boolean left, boolean right) {
+        super.setPaddleState(captainHelm.left(left),captainHelm.right(right));
+    }
+    @Override public CaptainHelm captainHelm() { return captainHelm; }
+    @Override public boolean captainAnchor() { return anchorCommand(); }
     private static final EntityDataAccessor<Boolean> IRON_BOW = SynchedEntityData.defineId(WoodenShip.class, EntityDataSerializers.BOOLEAN);
     public boolean ironBow() { return entityData.get(IRON_BOW); }
     public void fitBow() { entityData.set(IRON_BOW,true); }
@@ -81,6 +103,10 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
     private float windSheet;
     private static final float LIMIT = 40.0F;
     public void repairPlate() { entityData.set(DAMAGE,Math.max(0F,entityData.get(DAMAGE)-maxHull()*.10F)); }
+    public void repairTimber() {
+        float left=damageFraction()-.20F;
+        entityData.set(DAMAGE,left<1e-6F?0F:left*maxHull());
+    }
     public float maxHull() {
         float capacity = LIMIT * strengthMultiplier();
         if (this instanceof Drakkar d && d.hardware()!=null)
@@ -379,6 +405,10 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
     public void tick() {
 
         if (!level().isClientSide) updateRig();
+        if(!hullScars().isEmpty()) {
+            HullLeaks.tick(this);
+            if(isRemoved())return;
+        }
         if (level() instanceof ServerLevel sea && (this instanceof Brig || this instanceof Coaster || this instanceof Drakkar)) {
             boolean ready = this instanceof Drakkar d ? d.ready() : this instanceof Brig b ? b.assembly().ready() : ((Coaster)this).assembly().ready();
             if (ready) {
@@ -515,6 +545,8 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         this.entityData.define(SHEET_ANGLE, 0.0F);
         this.entityData.define(RODE, 0F);
         this.entityData.define(BOTTOM, false);
+        this.entityData.define(SCARS,new CompoundTag());
+        this.entityData.define(PASSAGE,new CompoundTag());
         this.entityData.define(GUNS, new CompoundTag());
         this.entityData.define(DAMAGE, 0.0F);
         this.entityData.define(OPEN, 0);
@@ -523,6 +555,13 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         entityData.define(ROUTE, new CompoundTag());
         entityData.define(DESTINATION, java.util.Optional.empty());
         this.entityData.define(FACING, 0L);
+    }
+
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type,Vec3 motion) {
+        if(type==net.minecraft.world.entity.MoverType.SELF && !level().isClientSide)
+            motion=HullLeaks.motion(this,motion);
+        super.move(type,motion);
     }
 
     protected void floodHull(float fraction) {
@@ -537,8 +576,11 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         } else if (!HullImpact.firstHit(this, source)) {
             return true;
         } else {
-            float damage = Math.min(maxHull(), (Float)this.entityData.get(DAMAGE) + HullImpact.cannonDamage(source, amount, LIMIT));
+            float damage = Math.min(maxHull(), (Float)this.entityData.get(DAMAGE) + HullImpact.deckDamage(this, source, amount, LIMIT));
+            if (damage > entityData.get(DAMAGE)) HullLeaks.interruptRepair(this);
             this.entityData.set(DAMAGE, damage);
+            if(source.getDirectEntity() instanceof HullImpact ball && damage<maxHull())
+                HullLeaks.strike(this,source.getDirectEntity().position(),ball.contactNormal(this));
             this.setHurtDir(-this.getHurtDir());
             this.setHurtTime(10);
             this.setDamage(Math.min(damage, 12.0F));
@@ -560,10 +602,14 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         }
     }
 
+    private int lastHullContact = -100;
+
     protected Vec3 clipMotion(Vec3 motion, double fraction) {
         if (fraction < 1.0 && !this.level().isClientSide) {
             double impact = motion.horizontalDistance() * (1.0 - fraction);
-            if (impact > 0.18) {
+            boolean freshImpact = tickCount - lastHullContact > 5;
+            if (impact > 1.0E-5) lastHullContact = tickCount;
+            if (freshImpact && impact > 0.18) {
                 this.hurt(this.damageSources().flyIntoWall(), (float)((impact - 0.18) * 32.0));
             }
 
@@ -583,7 +629,18 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
     }
 
     protected boolean repair(Player player, InteractionHand hand) {
+        return ShipRepair.begin(this,player,hand) || fitPlank(player,hand);
+    }
+
+    boolean fitPlank(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (stack.is(ItemTags.PLANKS) && player.mayBuild() && !player.isSpectator() && HullLeaks.open(this)>0) {
+            if (!level().isClientSide) {
+                this.entityData.set(DAMAGE,Math.max(0,entityData.get(DAMAGE)-8F));
+                HullLeaks.patch(this,player,hand);
+            }
+            return true;
+        }
         if (!ironBow() && stack.is(ItemTags.PLANKS) && !((Float)this.entityData.get(DAMAGE) <= 0.0F) && player.mayBuild()) {
             if (!this.level().isClientSide) {
                 this.entityData.set(DAMAGE, Math.max(0.0F, (Float)this.entityData.get(DAMAGE) - 8.0F));
@@ -641,6 +698,12 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         this.specialistStations.forEach((slot, bay) -> fitted.put(Integer.toString(slot), bay.save()));
         compound.put("SpecialistStations", fitted);
         compound.put("Guns", this.gunSettings().copy());
+        if(!hullScars().isEmpty()) {
+            var damage=hullScars().copy();
+            damage.remove("RepairCrew");
+            damage.remove("Abandon");
+            compound.put("HullScars",damage);
+        }
         compound.putLong("StationFacing", (Long)this.entityData.get(FACING));
         compound.putFloat("HullDamage", (Float)this.entityData.get(DAMAGE));
     }
@@ -656,6 +719,7 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         this.entityData.set(MAIN_FLAG, ItemStack.of(compound.getCompound("MainFlag")));
         this.entityData.set(FORE_FLAG, ItemStack.of(compound.getCompound("ForeFlag")));
         this.setGunSettings(compound.getCompound("Guns").copy());
+        hullScars(compound.getCompound("HullScars").copy());
         this.specialistStations.clear();
         CompoundTag stations = compound.getCompound("SpecialistStations");
 

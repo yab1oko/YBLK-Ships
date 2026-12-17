@@ -10,3 +10,9 @@ creak - S29-24 Creak and roll of old sailing boat; closer; wood stressing.wav by
 https://freesound.org/people/craigsmith/sounds/675785/
 rope - Large rope pulley operated.wav by mikewest
 https://freesound.org/people/mikewest/sounds/394222/
+
+hammer1, hammer2, hammer3 - CC0 1.0, single blows trimmed, pitch shifted and layered
+Nail and Hammer #1 by Joseph Sardin, BigSoundBank
+https://bigsoundbank.com/nail-and-hammer-1-s0005.html
+wood_hammer_01.ogg from 100 CC0 Wood Metal SFX
+https://cc0-sounds.exi.software/collection/100-cc0-wood-metal-sfx/

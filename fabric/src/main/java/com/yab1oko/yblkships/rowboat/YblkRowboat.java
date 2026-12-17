@@ -48,10 +48,41 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.HullEquipment, ShipHardware.Owner, HullCollision.Vessel, HullGrowth.Owner {
+public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.HullEquipment, ShipHardware.Owner, HullCollision.Vessel, HullGrowth.Owner, com.yab1oko.yblkships.drakkar.CaptainApi.Vessel {
+    private final com.yab1oko.yblkships.drakkar.CaptainHelm captain = new com.yab1oko.yblkships.drakkar.CaptainHelm();
+    @Override public com.yab1oko.yblkships.drakkar.CaptainHelm captainHelm() { return captain; }
+    @Override public boolean captainAnchor() { return anchored(); }
+    @Override public void setCaptainRig(boolean underway, boolean anchor) {
+        if (hasWindlass()) {
+            entityData.set(ANCHORED, anchor);
+            entityData.set(SAIL, underway);
+            entityData.set(JIB, underway);
+        }
+    }
+
+    @Override public boolean swapHelm(LivingEntity next) {
+        LivingEntity previous = getControllingPassenger();
+        if (previous == null || next == previous) return false;
+        if (!hasPassenger(next)) {
+            for (int i=1; i<seatCount(); i++) if (boardAt(next,i)) break;
+        }
+        if (!hasPassenger(next) || seat(next) < 1) return false;
+        CompoundTag seats = entityData.get(RIDERS).copy();
+        seats.putInt(previous.getStringUUID(),seat(next));
+        seats.putInt(next.getStringUUID(),0);
+        entityData.set(RIDERS,seats);
+        helmInput = 0;
+        turnRate = 0;
+        return true;
+    }
+
     private static final EntityDataAccessor<Boolean> IRON_BOW = SynchedEntityData.defineId(YblkRowboat.class, EntityDataSerializers.BOOLEAN);
     public boolean ironBow() { return entityData.get(IRON_BOW); }
     public void repairPlate() { entityData.set(WEAR, Math.max(0F,damageFraction()-.10F)); }
+    public void repairTimber() {
+        float left=damageFraction()-.20F;
+        entityData.set(WEAR,left<1e-6F?0F:left);
+    }
     public void fitBow() {
         if (ironBow()) return;
         entityData.set(IRON_BOW,true);
@@ -87,6 +118,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isRemoved() || isInvulnerableTo(source) || amount <= 0 || !Float.isFinite(amount)) return false;
         if (level().isClientSide) return true;
+        if (source.getDirectEntity() instanceof com.yab1oko.yblkships.physics.HullImpact shot && shot.fromSameShip(this)) return false;
         if (hitCooldown > 0) return false;
         hitCooldown = 6;
         float worn = Math.min(1F, damageFraction() + com.yab1oko.yblkships.physics.HullImpact.cannonDamage(source, amount, sloop ? 100F : 45F) / ((sloop ? 100F : 45F)*strengthMultiplier()));
@@ -246,6 +278,12 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
         return Mth.lerp(partial, oldRudder, rudder);
     }
 
+    /** One full NPC stroke per 32 ticks. Keep player input and propulsion unchanged. */
+    @Override public float getRowingTime(int side, float partialTick) {
+        float phase = super.getRowingTime(side, partialTick);
+        return getControllingPassenger() instanceof net.minecraft.world.entity.Mob ? phase * .5F : phase;
+    }
+
     @Override
     public void setPaddleState(boolean first, boolean second) {
         // Steering is applied separately from vanilla thrust. Publish strokes before the paddle packet.
@@ -253,7 +291,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
             first = rowingAhead || rowingBack || helmInput > 0;
             second = rowingAhead || rowingBack || helmInput < 0;
         }
-        super.setPaddleState(first,second);
+        super.setPaddleState(captain.left(first),captain.right(second));
     }
 
     @Override
@@ -524,6 +562,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
     }
 
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if(com.yab1oko.yblkships.drakkar.ShipRepair.begin(this,player,hand))return InteractionResult.sidedSuccess(level().isClientSide);
         if (com.yab1oko.yblkships.drakkar.HullEquipment.use(this,player,hand))
             return InteractionResult.sidedSuccess(level().isClientSide);
         if (player.getItemInHand(hand).is(Items.NAME_TAG))
@@ -542,6 +581,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
     }
 
     public void tick() {
+        boolean autonomous = captain.drive(this, 1);
         advanceAnchor();
         if (anchorHolding()) setDeltaMovement(0,getDeltaMovement().y,0);
         if (!this.sloop && this.isControlledByLocalInstance() && this.isInWater() && !this.isUnderWater() && !this.onGround() && !this.isNoGravity()) {
@@ -553,7 +593,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
             if (hitCooldown > 0) hitCooldown--;
             if (sloop && !(this instanceof RaiderSloop)) {
                 deck.acquire();
-                boolean crew = getPassengers().stream().anyMatch(e -> e instanceof Player)
+                boolean crew = autonomous || getPassengers().stream().anyMatch(e -> e instanceof Player)
                     || level().players().stream().anyMatch(p -> !p.isSpectator() && p.isAlive()
                         && p instanceof net.minecraft.server.level.ServerPlayer sp && deck.carries(sp));
                 emptyTicks = crew ? 0 : Math.min(10, emptyTicks + 1);
@@ -589,7 +629,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
         rudder = Mth.approach(rudder, Mth.clamp(Mth.wrapDegrees(getYRot()-lastHeading)/2F, -1F, 1F), .2F);
         lastHeading = getYRot();
         if (!level().isClientSide && sloop && !(this instanceof RaiderSloop)) deck.advance();
-        if (!anchorHolding() && this.sloop && !(this instanceof RaiderSloop) && (this.sailSet() || this.jibSet()) && this.isControlledByLocalInstance() && this.isInWater()) {
+        if (!autonomous && !anchorHolding() && this.sloop && !(this instanceof RaiderSloop) && (this.sailSet() || this.jibSet()) && this.isControlledByLocalInstance() && this.isInWater()) {
             WindField wind = DimensionWind.sample(this.level(), this.blockPosition());
             float trim = Mth.sin((wind.yaw() - this.getYRot()) * (float) (Math.PI / 180.0)) * Math.min(22.0F, wind.speed() * 22.0F);
             Vec3 thrust = SailForces.thrust(this.getYRot(), wind.yaw(), wind.speed(), this.getDeltaMovement(), trim, this.sailSet(), this.jibSet());

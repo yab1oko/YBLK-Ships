@@ -32,6 +32,7 @@ public final class DeckWork {
 
     public static void tick(ServerLevel level) {
         for (ServerPlayer player : level.players()) {
+            com.yab1oko.yblkships.drakkar.ShipRepair.tick(player);
             DeckWork.Gesture action = ACTIVE.get(player);
             if (action != null) {
                 long age = level.getGameTime() - action.start();

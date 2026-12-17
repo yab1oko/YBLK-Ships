@@ -25,6 +25,10 @@ public final class HaulAnimation {
     public static void begin(int id, boolean main, int station) {
         var level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(id) instanceof Player actor) {
+            if(level.getEntity(station) instanceof com.yab1oko.yblkships.drakkar.HullEquipment) {
+                HammerPose.begin(actor,level.getEntity(station));
+                return;
+            }
             pulls.put(actor, new Pull(actor.tickCount, (actor.getMainArm() == HumanoidArm.RIGHT) == main, station));
         }
     }
@@ -75,6 +79,7 @@ public final class HaulAnimation {
     }
 
     static boolean arms(PlayerModel<?> model, LivingEntity actor, float partial) {
+        if(HammerPose.arms(model,actor,partial))return true;
         float t = age(actor, partial);
         if (t < 0) return false;
         arm(model.rightArm, weight(t), height(actor, t, true), -1);
@@ -91,6 +96,7 @@ public final class HaulAnimation {
     }
 
     public static void hand(Player actor, float partial, InteractionHand hand, PoseStack pose) {
+        if(HammerPose.hand(actor,partial,hand,pose))return;
         float t = age(actor, partial);
         if (t < 0) return;
         boolean right = (actor.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);

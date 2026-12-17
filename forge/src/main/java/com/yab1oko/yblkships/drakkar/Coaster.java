@@ -47,6 +47,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class Coaster extends WoodenShip implements SidePassenger, ShipAssembly.Hull, HullGrowth.Owner, ShipHardware.Owner, WeatherDeck.Owner, HullCollision.Vessel {
+    @Override public boolean swapHelm(net.minecraft.world.entity.LivingEntity next) { return seats.swapHelm(next); }
+    @Override public void setCaptainRig(boolean underway, boolean anchor) {
+        entityData.set(ANCHORED, anchor);
+        entityData.set(SAIL_OPEN, underway);
+        entityData.set(JIB_OPEN, underway);
+    }
+
     public boolean seatAnimal(net.minecraft.world.entity.Mob mob) { return seats.seatAnimal(mob); }
 
     private static final EntityDataAccessor<Boolean> SAIL_OPEN = SynchedEntityData.defineId(Coaster.class, EntityDataSerializers.BOOLEAN);
@@ -73,6 +80,7 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
     public static final int STATION_COUNT = 8;
     public final DeckWalking deck;
     private static final EntityDataAccessor<CompoundTag> PLAYER_SEATS = SynchedEntityData.defineId(Coaster.class, EntityDataSerializers.COMPOUND_TAG);
+    @Override boolean restorePilot(net.minecraft.world.entity.Mob npc) { return seats.board(npc,0); }
     private final DeckSeats seats = new DeckSeats(this, PLAYER_SEATS, 5);
     private final CabinEntrance[] keelTargets = new CabinEntrance[19];
     private final CabinEntrance[] targets = new CabinEntrance[9];
@@ -205,6 +213,12 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
     @Override
     public void setSail(DyeColor dye) {
         this.entityData.set(SAIL, dye.getId());
+    }
+
+    void openForCrew() {
+        if (doorOpen()) return;
+        this.entityData.set(DOOR, true);
+        this.playSound(SoundEvents.WOODEN_DOOR_OPEN, 0.8F, 1.0F);
     }
 
     public boolean doorOpen() {
@@ -588,7 +602,9 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
             this.sailingHelm.advance(this, false, 0.82F * this.currentSail + 0.18F * this.currentJib, this.anchorHolding(), HULL.halfLength());
             HullBuoyancy.apply(this);
             super.tick();
+            if(isRemoved())return;
             this.hardware.tick();
+            if(level() instanceof ServerLevel ocean) Boarding.tick(this,ocean);
             this.oldDoor = this.currentDoor;
             this.currentDoor = Mth.approach(this.currentDoor, this.doorOpen() ? 1.0F : 0.0F, 0.16F);
             if (this.level() instanceof ServerLevel sea) {
@@ -663,6 +679,11 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
     }
 
     protected void positionRider(Entity passenger, MoveFunction move) {
+        Vec3 crossing=Boarding.position(this,passenger);
+        if(crossing!=null) {
+            move.accept(passenger,crossing.x,crossing.y,crossing.z);
+            return;
+        }
         Vec3 sideSeat = this.seats.sidePosition(passenger);
         if (sideSeat != null) {
             move.accept(passenger, sideSeat.x, sideSeat.y, sideSeat.z);
@@ -671,6 +692,13 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
         int seat = this.seats.index(passenger);
         Vec3 local = (seat <= 0 ? new Vec3(0.0, 4.924999952316284, -4.5) : this.weather.point(seat - 1)).yRot(-this.getYRot() * (float) (Math.PI / 180.0));
         move.accept(passenger, this.getX() + local.x, this.getY() + local.y + passenger.getMyRidingOffset(), this.getZ() + local.z);
+    }
+
+    boolean takeRound(net.minecraft.world.item.Item round) {
+        for (SimpleContainer bin:cargo) for(int i=0;i<bin.getContainerSize();i++) {
+            if(bin.getItem(i).is(round))return !bin.removeItem(i,1).isEmpty();
+        }
+        return weatherDeck().takeRound(round);
     }
 
     boolean seatsOccupied(int gun) { return seats.occupied(gun); }

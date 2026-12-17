@@ -4,6 +4,7 @@
   "package": "com.yab1oko.yblkships.mixins.deck",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "DeckStance", "CrewHands", "DeckStride",
     "ImpactParticles",
     "LampEmission",
     "ShipUseInput",
@@ -15,6 +16,7 @@
   ],
   "mixins": [
     "CabinCollision",
+    "HullBlast",
     "ShipLadder",
     "DeckMovement",
     "ShipSleep",

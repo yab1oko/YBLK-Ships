@@ -20,7 +20,7 @@ abstract class ShipInterpolation {
     private void followTrackedShip(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport, CallbackInfo info) {
         if ((Object)this instanceof WoodenShip || (Object)this instanceof com.yab1oko.yblkships.rowboat.YblkRowboat) {
             this.f_38267_ = Math.min(this.f_38267_,
-                (Object)this instanceof com.yab1oko.yblkships.rowboat.YblkRowboat ? Math.max(3,steps) : 2);
+                Math.max(4,steps));
         }
     }
 }

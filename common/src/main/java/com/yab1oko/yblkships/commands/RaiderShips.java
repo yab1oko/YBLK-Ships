@@ -151,7 +151,8 @@ public final class RaiderShips {
     }
 
     private static boolean addCrew(ServerLevel level, Entity ship, RaiderShips.Vessel vessel, String station) {
-        Raider mob = !station.equals("yblk_ships.swordsman") && !station.equals("yblk_ships.cabin_officer")
+        boolean captain = ship instanceof Brig && station.equals(CAPTAIN);
+        Raider mob = !captain && !station.equals(SWORD) && !station.equals(OFFICER)
             ? (Raider)EntityType.PILLAGER.create(level)
             : (Raider)EntityType.VINDICATOR.create(level);
         if (mob == null) {
@@ -169,6 +170,13 @@ public final class RaiderShips {
                         ? new ItemStack(Items.IRON_SWORD)
                         : (station.equals("yblk_ships.crossbowman") ? new ItemStack(Items.CROSSBOW) : ItemStack.EMPTY)
                 );
+            if (ship instanceof Brig) {
+                if (captain) weapon = new ItemStack(Items.IRON_AXE);
+                mob.setItemSlot(EquipmentSlot.CHEST, new ItemStack(captain || station.equals(OFFICER)
+                        ? Items.IRON_CHESTPLATE : Items.CHAINMAIL_CHESTPLATE));
+                mob.setDropChance(EquipmentSlot.CHEST, 0);
+                if (captain) mob.setDropChance(EquipmentSlot.MAINHAND, 0);
+            }
             mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
             mob.addTag(station);
             if (!level.addFreshEntity(mob)) {
@@ -437,10 +445,8 @@ public final class RaiderShips {
                                             if (shot != null && shot.gunner.equals(gunner.getUUID())) {
                                                 gunner.getLookControl().setLookAt(origin.x, origin.y, origin.z, 60.0F, 50.0F);
                                                 if (phase == 0 && level.getGameTime() == shot.fireAt) {
-                                                    ServerPlayer target = level.getServer().getPlayerList().getPlayer(shot.target);
-                                                    if (target != null && target.level() == level && this.canFire(level, ship, gunner, target, origin, outward)
-                                                        )
-                                                     {
+                                                    if (level.getPlayerByUUID(shot.target) instanceof ServerPlayer target
+                                                            && this.canFire(level, ship, gunner, target, origin, outward)) {
                                                         Projectile round = vessel.createRound(level);
                                                         if (round != null) {
                                                             Vec3 aim = target.getEyePosition().subtract(origin).normalize();
@@ -450,9 +456,6 @@ public final class RaiderShips {
                                                             round.shoot(aim.x, aim.y, aim.z, 1.8F, 1.0F);
                                                             if (level.addFreshEntity(round)) {
                                                                 com.yab1oko.yblkships.drakkar.ShotEffects.flash(level, round.position(), aim);
-                                                                level.playSound(
-                                                                    null, ship.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.0F, 1.0F
-                                                                );
                                                             }
                                                         }
                                                     }
@@ -475,7 +478,13 @@ public final class RaiderShips {
         private boolean canFire(ServerLevel level, Entity ship, Pillager gunner, ServerPlayer player, Vec3 origin, Vec3 outward) {
             if (!player.isCreative() && !player.isSpectator() && player.isAlive() && player.getRootVehicle() != ship && !gunner.isAlliedTo(player)) {
                 Vec3 aim = player.getEyePosition().subtract(origin);
+                // A pilot stands high on the aft deck. Use hull separation for
+                // the range of a naval encounter, while retaining line of sight.
                 double distance = aim.lengthSqr();
+                if (ship instanceof Brig patrol && player.getRootVehicle() instanceof Brig target) {
+                    distance = ship.distanceToSqr(target);
+                    if (distance < 14 * 14 || patrol.closingOn(target)) return false;
+                }
                 return distance >= 64.0
                     && distance < 2304.0
                     && aim.normalize().dot(outward) >= 0.65

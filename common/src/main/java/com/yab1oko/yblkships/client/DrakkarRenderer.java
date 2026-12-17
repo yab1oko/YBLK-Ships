@@ -352,7 +352,8 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
         float pressure = Mth.clamp(com.yab1oko.yblkships.physics.DimensionWind.sample(ship.level(),ship.blockPosition()).speed(),0,1);
         int tint = SeaView.preview(ship,ship.livery(),false) >= 0 ? -1 : ship.paint();
         float clothAge = ViewOptions.sails ? ship.tickCount + partial : 0;
-        for (DrakkarRenderer.Batch batch : this.batches) {
+        for (DrakkarRenderer.Batch original : this.batches) {
+            var batch=CutMesh.apply(ship,original,pose,buffers,light);
             DrakkarRenderer.Mesh m = batch.mesh;
             if (ShipVertices.hiddenProp(m.part, ship, remote)) continue;
             if (remote && m.stage == 2 && m.part.equals("fixed")) continue;
@@ -500,6 +501,7 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
             MastheadBanner.drawAt(ship, yaw, ship.flag(false), pose, buffers, light, 5.729428992847442, 0.22460428125);
         }
 
+        BoardingLine.draw(ship, partial, pose, buffers, light);
         HaulAnimation.line(ship, partial, pose, buffers, light);
         super.render(ship, yaw, partial, pose, buffers, light);
     }

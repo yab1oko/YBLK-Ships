@@ -55,7 +55,16 @@ final class SailFabric {
     }
 
     private static final int WIDTH=128, HEIGHT=64;
-    private record Key(SailDesign design,Frame frame) {}
+    private record Key(SailDesign design,Frame frame,int width,int height) {
+        Key(SailDesign design,Frame frame) { this(design,frame,WIDTH,HEIGHT); }
+    }
+
+    // One cloth texel covers 1.6 model units. All five panels use the same physical
+    // weave, independent of atlas UVs, dye group and how far the yard is turned.
+    static ResourceLocation brig(SailDesign design,Panel panel) {
+        return texture(new Key(design, hasEmblem(design) ? panel.frame() : null,
+            Math.max(1,Math.round(panel.width()*.625F)),Math.max(1,Math.round(panel.height()*.625F))));
+    }
     private static final String[] BANNERS = {"creeper","skull","flower","globe","mojang","piglin"};
     private static final LinkedHashMap<Key,ResourceLocation> CACHE = new LinkedHashMap<>(64,.75F,true);
 
@@ -85,12 +94,14 @@ final class SailFabric {
             ? new ResourceLocation("yblk_ships","dynamic/sail_"+CACHE.size())
             : CACHE.remove(CACHE.keySet().iterator().next());
         var design=key.design();
-        NativeImage pixels=new NativeImage(WIDTH,HEIGHT,true);
+        NativeImage pixels=new NativeImage(key.width(),key.height(),true);
         try (NativeImage icon=key.frame()==null?null:banner(design);
              NativeImage cloth=linen(design.base()); NativeImage ink=linen(design.ink())) {
             Emblem emblem=icon==null ? null:Emblem.fit(icon,key.frame());
-            for(int y=0;y<HEIGHT;y++) for(int x=0;x<WIDTH;x++) {
-                float f=emblem==null ? amount(design.motif(),x,y) : emblem.sample(icon,x,y);
+            for(int y=0;y<key.height();y++) for(int x=0;x<key.width();x++) {
+                // Keep the entire emblem centred when changing the cloth density.
+                int mx=(int)((x+.5F)*WIDTH/key.width()), my=(int)((y+.5F)*HEIGHT/key.height());
+                float f=emblem==null ? amount(design.motif(),mx,my) : emblem.sample(icon,mx,my);
                 int a=thread(cloth,x,y,design.base()), b=thread(ink,x,y,design.ink());
                 int abgr=0xff000000;
                 for(int shift=0;shift<=16;shift+=8) {

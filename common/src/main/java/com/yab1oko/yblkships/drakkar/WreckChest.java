@@ -136,8 +136,10 @@ public final class WreckChest extends Entity {
     }
 
     private static double surface(Level level, BlockPos origin) {
-        for (int dy = 3; dy >= -3; dy--) {
+        // Recover floating wreckage even when the hull is already below the waves.
+        for (int dy = -3; dy <= 20; dy++) {
             BlockPos pos = origin.above(dy);
+            if(dy>0 && !level.getBlockState(pos).getCollisionShape(level,pos).isEmpty()) break;
             var fluid = level.getFluidState(pos);
             if (fluid.is(FluidTags.WATER) && level.getFluidState(pos.above()).isEmpty()
                     && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty())

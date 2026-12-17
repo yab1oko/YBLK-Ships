@@ -630,7 +630,6 @@ public final class SailingShip extends Entity implements HullGrowth.Owner, Raide
                         ammo.shrink(1);
                     }
 
-                    this.playSound(SoundEvents.GENERIC_EXPLODE, 1.0F, 1.0F);
                     return true;
                 }
             }

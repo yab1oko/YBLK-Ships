@@ -33,6 +33,11 @@ final class SailingHelm {
 
     void advance(WoodenShip ship, boolean rowing, float deployed, boolean anchored, double halfLength) {
         if (!ship.level().isClientSide) {
+            if (NavalBattle.steer(ship) || ship.captainHelm().drive(ship, deployed)) {
+                emptyTicks = 0;
+                rudder = sheet = yawRate = 0;
+                return;
+            }
             Player pilot = ship.getControllingPassenger() instanceof Player p ? p : null;
             boolean occupied = pilot != null || ship.getPassengers().stream().anyMatch(e -> e instanceof Player)
                 || ship.level().players().stream().anyMatch(p -> !p.isSpectator() && p.isAlive()

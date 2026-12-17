@@ -167,6 +167,7 @@ public final class SeaView {
     public static void draw(Minecraft mc, GuiGraphics g) {
         var player=mc.player;
         if (player==null || mc.screen!=null || mc.options.hideGui) return;
+        CrewPanel.draw(mc, g);
         int x=g.guiWidth()/2, y=g.guiHeight()/2;
         if (!player.isSpectator() && player.mayBuild() && mc.options.getCameraType().isFirstPerson()
                 && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof HullCollision.Vessel

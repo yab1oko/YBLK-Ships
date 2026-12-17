@@ -172,11 +172,21 @@ public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
                     int x = j>=2 ? run.end : run.start;
                     int z = run.row + (j==1 || j==2 ? 1 : 0);
                     ShipVertices.emitColor(out, matrix, x-width*.5F, 0, z-height*.5F,
-                        sprite.getU(u+x), sprite.getV(v+z), 0, 1, 0,
+                        atlasU(sprite,u+x), atlasV(sprite,v+z), 0, 1, 0,
                         paint == null ? tone : paint[0], paint == null ? tone : paint[1], paint == null ? tone : paint[2], light);
                 }
             }
         }
+    }
+
+    // 1.20 expects sprite pixels, 1.21 expects fractions. Interpolating the
+    // atlas boundaries directly keeps both versions on the same vanilla tile.
+    private static float atlasU(TextureAtlasSprite sprite, int pixel) {
+        return net.minecraft.util.Mth.lerp(pixel / 16F, sprite.getU0(), sprite.getU1());
+    }
+
+    private static float atlasV(TextureAtlasSprite sprite, int pixel) {
+        return net.minecraft.util.Mth.lerp(pixel / 16F, sprite.getV0(), sprite.getV1());
     }
 
     private static void patch(VertexConsumer out, PoseStack.Pose matrix, TextureAtlasSprite sprite,
@@ -185,7 +195,7 @@ public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
             int dx = j >= 2 ? width : 0;
             int dz = j == 1 || j == 2 ? depth : 0;
             ShipVertices.emit(out, matrix, dx-width*.5F, 0, dz-depth*.5F,
-                sprite.getU(u+dx), sprite.getV(v+dz), 0, 1, 0, shade, light);
+                atlasU(sprite,u+dx), atlasV(sprite,v+dz), 0, 1, 0, shade, light);
         }
     }
 

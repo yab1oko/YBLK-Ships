@@ -168,7 +168,7 @@ public final class CoasterRenderer extends EntityRenderer<Coaster> {
         var upper = com.yab1oko.yblkships.drakkar.SailDesign.read(ship,2);
         var bow = com.yab1oko.yblkships.drakkar.SailDesign.read(ship,3);
         for (int batchIndex = 0; batchIndex < this.batches.length; batchIndex++) {
-            DrakkarRenderer.Batch batch = this.batches[batchIndex];
+            DrakkarRenderer.Batch batch = CutMesh.apply(ship,this.batches[batchIndex],pose,buffers,light);
             if (ship.assembly().stage() == 0 == batch.mesh().part().equals("yard_frame") && batch.mesh().buildStep() <= ship.assembly().stage()) {
                 ResourceLocation texture = textures[batchIndex];
                 String part = batch.mesh().part();
@@ -331,6 +331,7 @@ public final class CoasterRenderer extends EntityRenderer<Coaster> {
         SternLettering.draw(ship, yaw, partial, pose, buffers, light);
         HullCleatRenderer.draw(ship, yaw, partial, pose, buffers, light);
         this.growthRenderer.draw(ship.growth(), ship.wood().getSerializedName(), yaw, partial, pose, buffers, light);
+        BoardingLine.draw(ship, partial, pose, buffers, light);
         HaulAnimation.line(ship, partial, pose, buffers, light);
         super.render(ship, yaw, partial, pose, buffers, light);
     }

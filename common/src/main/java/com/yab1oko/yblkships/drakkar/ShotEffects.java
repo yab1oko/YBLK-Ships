@@ -10,6 +10,15 @@ import net.minecraft.world.phys.*;
 public final class ShotEffects {
     private ShotEffects() {}
 
+    public static final net.minecraft.resources.ResourceLocation REPORT_ID =
+        new net.minecraft.resources.ResourceLocation("yblk_ships", "ship.cannon");
+    public static final net.minecraft.sounds.SoundEvent REPORT =
+        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(REPORT_ID);
+    public static final net.minecraft.resources.ResourceLocation HAMMER_ID =
+        new net.minecraft.resources.ResourceLocation("yblk_ships", "ship.hammer");
+    public static final net.minecraft.sounds.SoundEvent HAMMER =
+        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(HAMMER_ID);
+
     public static final net.minecraft.resources.ResourceLocation BURST_ID =
         new net.minecraft.resources.ResourceLocation("yblk_ships", "impact_burst");
     public static final SimpleParticleType BURST = new SimpleParticleType(true) {};
@@ -34,6 +43,10 @@ public final class ShotEffects {
 
     public static void flash(Level level, Vec3 at, Vec3 direction) {
         if (!(level instanceof ServerLevel sea)) return;
+        // Emitted once at the muzzle, after the projectile actually spawned.
+        // Four volume units cover the 44-block engagement range with falloff.
+        sea.playSound(null, at.x, at.y, at.z, REPORT, net.minecraft.sounds.SoundSource.BLOCKS,
+                4F, .96F + sea.getRandom().nextFloat()*.08F);
         sea.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         sea.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 9, .1, .1, .1, .07);
         for (int i = 0; i < 4; i++) {

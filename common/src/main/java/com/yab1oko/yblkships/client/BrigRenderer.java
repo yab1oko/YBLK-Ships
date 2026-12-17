@@ -54,6 +54,26 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
     };
     private static final Map<VanillaWood, ItemStack> WHEELS = new EnumMap<>(VanillaWood.class);
 
+    // Resize once in model space before normals, furling and sheet endpoints are baked.
+    // The top edge remains tied to the yard and the two courses stay clear of each other.
+    private static DrakkarRenderer.Batch rig(DrakkarRenderer.Mesh mesh) {
+        String part=mesh.part();
+        boolean fore=part.startsWith("fore_");
+        if ((fore || part.startsWith("main_")) && (part.endsWith("_cloth") || part.endsWith("_yard"))) {
+            float[] vertices=mesh.vertices();
+            for(int i=0;i<vertices.length;i+=5) {
+                boolean upper=vertices[i+1]>(fore ? 106F : 125F);
+                float width=upper ? 1.18F : 1.12F;
+                vertices[i]*=width;
+                if(part.endsWith("_cloth")) {
+                    float top=fore ? (upper ? 148 : 103) : (upper ? 168 : 123);
+                    vertices[i+1]=top-(top-vertices[i+1])*(upper ? 1.065F : 1.16F);
+                }
+            }
+        }
+        return DrakkarRenderer.bake(mesh,true);
+    }
+
     public BrigRenderer(Context context) {
         super(context);
         this.windlass = new Windlass(context);
@@ -67,7 +87,7 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
                         name.equals("raider_brig"),
                         Arrays.<DrakkarRenderer.Mesh>stream((DrakkarRenderer.Mesh[])new Gson().fromJson(r, DrakkarRenderer.Mesh[].class))
                             .sorted(java.util.Comparator.comparing(DrakkarRenderer.Mesh::texture))
-                            .map(mesh -> DrakkarRenderer.bake(mesh, true))
+                            .map(BrigRenderer::rig)
                             .toArray(DrakkarRenderer.Batch[]::new)
                     );
             } catch (IOException var9) {
@@ -218,7 +238,8 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
         var lower = com.yab1oko.yblkships.drakkar.SailDesign.read(b,1);
         var upperCanvas = com.yab1oko.yblkships.drakkar.SailDesign.read(b,2);
         var bow = com.yab1oko.yblkships.drakkar.SailDesign.read(b,3);
-        for (DrakkarRenderer.Batch batch : this.models.get(b.raider())) {
+        for (DrakkarRenderer.Batch original : this.models.get(b.raider())) {
+            var batch=CutMesh.apply(b,original,pose,buffers,light);
             DrakkarRenderer.Mesh m = batch.mesh();
             if (ShipVertices.hiddenProp(m.part(), b, distant)) continue;
             if (distant && ShipVertices.fineDetail(m.part())) continue;
@@ -229,7 +250,6 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
                         tex = switch (m.stage()) {
                             case 17, 18, 19, 20 -> this.material(b.wood().getSerializedName() + "/" + m.stage());
                             default -> tex;
-                            case 6 -> this.material("sails/" + net.minecraft.world.item.DyeColor.byId(SeaView.preview(b,b.sail().getId(),true)).getName());
                             case 7 -> this.material("paint/" + SeaView.accent(b).getName());
                         };
                     }
@@ -259,9 +279,20 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
                     }
                     SailFabric.Panel pattern = null;
                     var design = m.part().equals("jib") ? bow : m.part().endsWith("_top_cloth") ? upperCanvas : lower;
-                    if (!b.raider() && m.stage()==6 && batch.furled()!=null && (design.motif()!=0 || design.base()!=b.sail().getId())) {
+                    if (b.raider() && batch.furled()!=null) {
+                        // Same woven canvas and panel projection as a player-made sail.
+                        design = switch (m.part()) {
+                            case "main_top_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(15,0,11);
+                            case "main_cloth","fore_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(14,0,0);
+                            default -> new com.yab1oko.yblkships.drakkar.SailDesign(0,15,0);
+                        };
+                    }
+                    if (batch.furled()!=null) {
+                        if (!b.raider() && design.motif()==0 && design.base()==b.sail().getId()) {
+                            design=new com.yab1oko.yblkships.drakkar.SailDesign(SeaView.preview(b,b.sail().getId(),true),0,0);
+                        }
                         pattern = panels.computeIfAbsent(batch, key -> SailFabric.Panel.of(key.mesh().vertices(), key.mesh().part().equals("jib")));
-                        tex = SailFabric.texture(design,pattern);
+                        tex = SailFabric.brig(design,pattern);
                     }
                     VertexConsumer out = HempLine.material(buffers, tex, b.wood());
                     float shade = m.part().equals("hold") ? 180F / 255F : 1F;
@@ -346,7 +377,7 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
                                 .rotateY(angle);
                             end.z += pivot;
                             Vector3f lead = upper
-                                ? new Vector3f(sign * (fore ? 65 : 70), fore ? 103.0F : 123.0F, sign * 13).rotateY(angle).add(0.0F, 0.0F, pivot)
+                                ? new Vector3f(sign * (fore ? 65 : 70) * 1.12F, fore ? 103.0F : 123.0F, sign * 13).rotateY(angle).add(0.0F, 0.0F, pivot)
                                 : new Vector3f(sign * (fore ? 50.5F : 49.25F), fore ? 39.15F : 40.2F, fore ? 35.0F : -75.0F);
                             CoasterRenderer.sheet(b.wood(),pose, buffers, light, end, lead.x, lead.y, lead.z, pressure, age);
                         }
@@ -382,6 +413,7 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
             MastheadBanner.drawAt(b, yaw, b.raider() ? MastheadBanner.raiderFlag() : b.flag(true), pose, buffers, light, 9.8125, 3.5625);
         }
 
+        BoardingLine.draw(b, tick, pose, buffers, light);
         HaulAnimation.line(b, tick, pose, buffers, light);
         super.render(b, yaw, tick, pose, buffers, light);
     }

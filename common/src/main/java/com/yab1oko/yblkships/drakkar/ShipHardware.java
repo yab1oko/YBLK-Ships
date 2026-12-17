@@ -26,6 +26,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
@@ -94,7 +95,7 @@ public final class ShipHardware {
     private final EntityDataAccessor<Integer> fairlead;
     private HullImpact flight;
     private final int[] fuse;
-    private final Player[] gunner;
+    private final LivingEntity[] gunner;
     private static final List<Vec3> BRIG_CLEATS = mirrored(
         new double[][]{{41.7, 46.2, -133.2}, {52.44, 38.56, -48.88}, {47.75, 38.75, 68.25}, {35.88, 42.28, 109.56}}
     );
@@ -115,7 +116,7 @@ public final class ShipHardware {
         this.post = post;
         this.fairlead = fairlead;
         this.fuse = new int[slots.size()];
-        this.gunner = new Player[slots.size()];
+        this.gunner = new LivingEntity[slots.size()];
         this.points = new CabinEntrance[slots.size() + this.cleats().size() + this.ladders().size()];
     }
 
@@ -151,9 +152,16 @@ public final class ShipHardware {
         return this.cleats().get((Integer)this.ship.getEntityData().get(this.fairlead));
     }
 
+    static Vec3 upperLanding(Entity hull, Vec3 base) {
+        return hull instanceof Brig ? new Vec3(base.x, 4.275, -6.65)
+            : new Vec3(base.x, Coaster.ROOF_HEIGHT + .035, -3.15);
+    }
+
     public List<Vec3> ladders() {
         if (this.ship instanceof Brig) {
-            return List.of(new Vec3(-3.70, -0.50, 1.0), new Vec3(3.70, -0.50, 1.0));
+            // Keep the boarding ladder slots stable. The third ladder is bolted to the cabin front.
+            return List.of(new Vec3(-3.70, -0.50, 1.0), new Vec3(3.70, -0.50, 1.0),
+                new Vec3(-1.21, 1.55, -6.02));
         } else {
             return this.ship instanceof Coaster
                 ? List.of(new Vec3(-3.52, -0.22, 1.52), new Vec3(3.52, -0.22, 1.52), new Vec3(-1.3125, 1.925F, -2.48))
@@ -346,10 +354,12 @@ public final class ShipHardware {
         if (this.isLadder(slot)) {
             if (!player.isSpectator() && !player.isPassenger()) {
                 Vec3 base = this.point(slot);
-                if (this.ship instanceof Coaster coaster && base.y > 1.0) {
-                    Vec3 landing = world(player.getY() >= ship.getY() + Coaster.ROOF_HEIGHT - .3
-                        ? new Vec3(base.x, coaster.floorHeight(-2.2) + .035, -2.2)
-                        : new Vec3(base.x, Coaster.ROOF_HEIGHT + .035, -3.15));
+                if (base.y > 1.0 && (ship instanceof Coaster || ship instanceof Brig)) {
+                    Vec3 top=upperLanding(ship,base);
+                    Vec3 bottom=ship instanceof Brig brig
+                        ? new Vec3(base.x, brig.deckHeight(-5.45) + .035, -5.45)
+                        : new Vec3(base.x, ((Coaster)ship).floorHeight(-2.2) + .035, -2.2);
+                    Vec3 landing = world(player.getY() >= ship.getY() + top.y - .335 ? bottom : top);
                     player.teleportTo(landing.x, landing.y, landing.z);
                     player.fallDistance = 0;
                 } else if (points[slot] != null) {
@@ -625,7 +635,34 @@ public final class ShipHardware {
         return Mth.clamp((remaining - partial) / FUSE_TICKS, 0F, 1F);
     }
 
-    private boolean ignite(int slot, Player player, InteractionHand hand) {
+    /** Use the installed stations, existing cooldowns and real inventory of the ship. */
+    boolean volley(WoodenShip other, net.minecraft.world.entity.Mob sailor) {
+        for(int i=0;i<size();i++) {
+            if(!cannonSlot(i) || cooldown(i)>0 || fuse[i]>0)continue;
+            Vec3 delta=other.position().subtract(worldPoint(i));
+            double distance=delta.horizontalDistance();
+            float turn=Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(-delta.x,delta.z))-restYaw(i));
+            if(Math.abs(turn)>TRAVERSE_LIMIT || distance<7 || distance>44)continue;
+            if(!loaded(i)) {
+                if(sailor.getOffhandItem().is(roundItem()))sailor.getOffhandItem().shrink(1);
+                else if(!(ship instanceof Brig b && b.weatherDeck().takeRound(roundItem()))
+                        && !(ship instanceof Coaster c && c.takeRound(roundItem())))continue;
+                gunState(i,0,true);
+            }
+            float elevation=(float)Math.toDegrees(Math.atan2(delta.y+.70+.0064*distance*distance,distance));
+            aim(i,Math.round(elevation),Math.round(turn));
+            if(crewShot(i,sailor))return true;
+        }
+        return false;
+    }
+
+    boolean crewShot(int slot,net.minecraft.world.entity.Mob crew) {
+        if(crew.getVehicle()!=ship || !cannonSlot(slot) || !ignite(slot,crew,null))return false;
+        crew.swing(InteractionHand.MAIN_HAND,true);
+        return true;
+    }
+
+    private boolean ignite(int slot, LivingEntity player, InteractionHand hand) {
         if (!this.loaded(slot) || this.fuse[slot] > 0 || cooldown(slot) > 0 || !(this.ship.level() instanceof ServerLevel)) {
             return false;
         }
@@ -664,7 +701,7 @@ public final class ShipHardware {
     }
 
     private void discharge(int slot, ServerLevel sea) {
-        Player player = this.gunner[slot];
+        LivingEntity player = this.gunner[slot];
         this.gunner[slot] = null;
         if (!(((EntityType)BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation("yblk_ships", "cannonball"))).create(sea) instanceof Projectile round)) {
             return;
@@ -685,7 +722,6 @@ public final class ShipHardware {
         settings.putLong("Ready" + slot, sea.getGameTime() + COOLDOWN_TICKS);
         settings.putInt(Integer.toString(slot), gun(slot) & ~0x700);
         hull.setGunSettings(settings);
-        this.ship.playSound(SoundEvents.GENERIC_EXPLODE, 1.0F, 1.0F);
     }
 
     private void scrollPowder(Player player, int slot, int delta) {

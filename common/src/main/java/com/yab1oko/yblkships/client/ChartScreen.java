@@ -188,7 +188,7 @@ public final class ChartScreen extends AbstractContainerScreen<SailMenu> {
         g.fill(x+2,y+2,x+306,y+232,0xff956138);
         g.fill(x+5,y+5,x+303,y+229,0xffefdaac);
         g.fill(x+8,y+7,x+300,y+22,0xff493324);
-        var name=ship.getDisplayName();
+        var name=ship.hasCustomName() ? ship.getDisplayName() : ship.getType().getDescription();
         g.drawString(font,font.plainSubstrByWidth(name.getString(),111),x+12,y+11,0xffffe2a2,false);
         int hp=Math.max(0,Math.min(100,Math.round((1-ship.damageFraction())*100)));
         g.drawString(font,tr("hull"),x+128,y+11,0xffffe2a2,false);

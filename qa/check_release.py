@@ -79,6 +79,12 @@ def check_archive(loader):
     path = ROOT / loader / "build/libs" / f"yblk_ships-{loader}-1.20.1-{VERSION}.jar"
     with ZipFile(path) as archive:
         assert archive.testzip() is None, path
+        assert not any("/gametest/" in n or n.endswith(("/water_test.nbt","/harbour.nbt")) for n in archive.namelist())
+        for ship_class in ("CaptainApi", "CaptainHelm", "FleetCourse"):
+            archive.getinfo(f"com/yab1oko/yblkships/drakkar/{ship_class}.class")
+        paired = {"CaptainTests", "CaptainVoyages", "FleetPassage", "MixedFleet", "FleetRun", "FleetFilm", "PortTrials", "EncounterTrial", "PortFilm",
+                  "DeckOrdersTrial", "CrossingFilm", "FilmClock"}
+        assert not any(Path(n).stem.split("$")[0] in paired for n in archive.namelist())
         check_resources(archive)
         check_shipyard_items(archive)
         check_fleet(archive)
@@ -87,6 +93,24 @@ def check_archive(loader):
         assert advancements == {"under_sail", "colours", "net"}, advancements
         assert not any(n.endswith(("/PhotoTest.class", "/HintStudy.class", "/ForgeProbe.class", "/FabricProbe.class", "/Transit.class")) for n in archive.namelist())
         assert b"BLADE " not in archive.read("com/yab1oko/yblkships/client/OarRipples.class")
+        # Server GameTests never load the renderer. Both loaders ship manual
+        # refmaps, so check the client hooks against the packaged classes too.
+        mixins = json.loads(archive.read("yblk_ships.deck.mixins.json" if loader == "fabric" else "yblk_ships.mixins.json"))
+        refmap = json.loads(archive.read(mixins["refmap"]))
+        if loader == "fabric":
+            entry = "com/yab1oko/yblkships/mixins/deck/HullBlast"
+            assert "HullBlast" in mixins["mixins"]
+            assert refmap["mappings"][entry]["explode"] == "Lnet/minecraft/class_1927;method_8348()V"
+            assert refmap["data"]["named:intermediary"][entry] == refmap["mappings"][entry]
+            assert b"method_46406" in archive.read(entry + ".class")
+        for short, required in (("CrewHands", ("render(",)), ("DeckStride", ("calculateEntityAnimation",)), ("DeckStance", ("render(", ";setupAnim("))):
+            entry = "com/yab1oko/yblkships/mixins/deck/" + short
+            assert entry.replace("/", ".").removeprefix(mixins["package"] + ".") in mixins["client"], entry
+            mappings = refmap["mappings"][entry]
+            bytecode = archive.read(entry + ".class")
+            for target in required:
+                assert any(target in key and key.encode() in bytecode for key in mappings), (entry, target)
+            assert all(data.get(entry) == mappings for data in refmap["data"].values()), entry
         root = "assets/yblk_ships/"
         sounds = json.loads(archive.read(root + "sounds.json"))
         assert "yblk_ships:ship/rope2" not in sounds["ship.rope"]["sounds"]
@@ -115,9 +139,8 @@ def check_archive(loader):
         if loader == "fabric":
             meta = json.loads(archive.read("fabric.mod.json"))
             assert meta["version"] == VERSION
-            assert meta["entrypoints"]["fabric-gametest"] == json.loads(
-                (ROOT / "fabric/src/main/resources/fabric.mod.json").read_bytes()
-            )["entrypoints"]["fabric-gametest"]
+            assert "fabric-gametest" not in meta["entrypoints"]
+            assert not any(n.endswith("Tests.class") for n in archive.namelist())
         else:
             assert f"Implementation-Version: {VERSION}" in archive.read("META-INF/MANIFEST.MF").decode()
         languages = {Path(name).stem: json.loads(archive.read(name)) for name in archive.namelist()

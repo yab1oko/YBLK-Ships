@@ -16,6 +16,7 @@ public interface HullEquipment {
     void fitBow();
     float damageFraction();
     void repairPlate();
+    void repairTimber();
     default float strengthMultiplier() { return ironBow() ? 1.25F : 1F; }
     boolean seatAnimal(Mob animal);
 

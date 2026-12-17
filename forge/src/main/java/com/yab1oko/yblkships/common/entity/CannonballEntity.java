@@ -3,6 +3,10 @@ package com.yab1oko.yblkships.common.entity;
 import com.yab1oko.yblkships.common.entity.vehicle.AbstractVehicle;
 import com.yab1oko.yblkships.physics.HullImpact;
 import com.yab1oko.yblkships.physics.HullStrike;
+import com.yab1oko.yblkships.drakkar.Brig;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import com.yab1oko.yblkships.util.CannonballExplosion;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -26,14 +30,47 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraftforge.event.ForgeEventFactory;
 
 public class CannonballEntity extends Projectile implements HullImpact {
+    private static final EntityDataAccessor<Boolean> RAID_BRIG =
+        SynchedEntityData.defineId(CannonballEntity.class, EntityDataSerializers.BOOLEAN);
     private net.minecraft.world.entity.Entity launchHull;
+    private HullStrike.Hit contact;
+
+    @Override public Vec3 contactNormal(net.minecraft.world.entity.Entity hull) {
+        return contact!=null && contact.hull()==hull ? contact.normal() : Vec3.ZERO;
+    }
+    private java.util.UUID originId;
+
+    @Override public net.minecraft.world.entity.Entity launchHull() {
+        if (originId != null && (launchHull == null || launchHull.isRemoved())
+                && level() instanceof net.minecraft.server.level.ServerLevel server)
+            launchHull = server.getEntity(originId);
+        return launchHull;
+    }
+    @Override protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("RaidBrig", entityData.get(RAID_BRIG));
+        if (originId != null) tag.putUUID("LaunchHull",originId);
+    }
+    @Override protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(RAID_BRIG, tag.getBoolean("RaidBrig"));
+        launchHull = null;
+        originId = tag.hasUUID("LaunchHull") ? tag.getUUID("LaunchHull") : null;
+    }
 
     @Override public void launchedFrom(net.minecraft.world.entity.Entity ship) {
         launchHull = ship;
+        originId = ship.getUUID();
+        entityData.set(RAID_BRIG, ship instanceof Brig brig && brig.raider()
+                || ship instanceof com.yab1oko.yblkships.drakkar.WoodenShip wood && wood.inFactionBattle()
+                && getOwner() instanceof net.minecraft.world.entity.Mob);
     }
 
     @Override
     public Vec3 nextAirVelocity(Vec3 velocity) {
+        // Patrols use the same projectile update as on Fabric. Leave the
+        // player's existing trajectory preview and controls unchanged.
+        if (entityData.get(RAID_BRIG)) return HullImpact.super.nextAirVelocity(velocity);
         return velocity.add(0.0, -0.1, 0.0).scale(0.98);
     }
 
@@ -53,6 +90,7 @@ public class CannonballEntity extends Projectile implements HullImpact {
     }
 
     protected void defineSynchedData() {
+        entityData.define(RAID_BRIG, false);
     }
 
     protected void onHit(HitResult hitResult) {
@@ -110,7 +148,8 @@ public class CannonballEntity extends Projectile implements HullImpact {
             }
 
             this.setDeltaMovement(this.isInWater() ? movement.add(0.0, -0.1, 0.0).scale(inertia) : this.nextAirVelocity(movement));
-            this.level().addParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, nextX, nextY + 0.5, nextZ, 0.0, 0.0, 0.0);
+            if (level().isClientSide() && !isInWater())
+                level().addParticle(ParticleTypes.SMOKE, nextX, nextY + .12, nextZ, 0, .016, 0);
             this.setPos(nextX, nextY, nextZ);
         }
     }
@@ -124,11 +163,12 @@ public class CannonballEntity extends Projectile implements HullImpact {
         Vec3 to = from.add(this.getDeltaMovement());
         var block = this.level().clip(new ClipContext(from, to, Block.COLLIDER, Fluid.NONE, this));
         Vec3 end = block.getType() == Type.MISS ? to : block.getLocation();
-        HullStrike.Hit hit = HullStrike.clip(this.level(), from, end, launchHull != null ? launchHull : (getOwner() != null ? getOwner() : this));
+        HullStrike.Hit hit = HullStrike.clip(this.level(), from, end, launchHull() != null ? launchHull : (getOwner() != null ? getOwner() : this));
         if (hit == null) {
             return false;
         }
 
+        contact = hit;
         this.setPos(hit.point());
         impact = new net.minecraft.world.phys.EntityHitResult(hit.hull(), hit.point());
         hit.hull().hurt(this.damageSources().explosion(this, this.getOwner()), 10000.0F);
@@ -182,7 +222,10 @@ public class CannonballEntity extends Projectile implements HullImpact {
     }
 
     protected boolean canHitEntity(Entity target) {
-        if (launchHull != null && target.getRootVehicle() == launchHull) return false;
+        // Mesh collision has already run. The vanilla boat box must not seal an opening.
+        if (target instanceof com.yab1oko.yblkships.drakkar.WoodenShip hull
+                && !com.yab1oko.yblkships.drakkar.TimberCuts.of(hull).isEmpty()) return false;
+        if (fromSameShip(target)) return false;
         if (target.getRootVehicle() instanceof AbstractVehicle && this.getOwner() != null && target.getRootVehicle().is(this.getOwner().getRootVehicle())) {
             return false;
         } else {

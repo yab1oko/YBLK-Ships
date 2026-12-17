@@ -1,4 +1,12 @@
 {
+  "ship.hammer": {
+    "subtitle": "subtitles.yblk_ships.hammer",
+    "sounds": ["yblk_ships:ship/hammer1", "yblk_ships:ship/hammer2", "yblk_ships:ship/hammer3"]
+  },
+  "ship.cannon": {
+    "subtitle": "subtitles.yblk_ships.cannon",
+    "sounds": ["yblk_ships:ship/cannon"]
+  },
   "ship.lap": {
     "sounds": [
       "yblk_ships:ship/lap1",

@@ -1,4 +1,13 @@
 {
+  "ship.yblk_ships.leaks": "Przecieki %s • Ładownia %s%% • +%s%%/s • Deski %s",
+  "ship.yblk_ships.patch": "Załatano • Pozostałe przecieki %s • Kadłub %s%%",
+  "ship.yblk_ships.patch_progress": "Łata %s/%s • Pozostałe deski %s • Napływ +%s%%/s",
+  "ship.yblk_ships.sinking": "Ładownia zalana! Statek zatonie za %s s. Zatkaj przecieki!",
+  "subtitles.yblk_ships.cannon": "Działo okrętowe strzela",
+  "subtitles.yblk_ships.hammer": "Młotek uderza w drewno",
+  "hud.yblk_ships.crew.alive": "Przy życiu",
+  "hud.yblk_ships.crew.friends": "Towarzysze",
+  "hud.yblk_ships.crew.raiders": "Rozbójnicy",
   "ship.yblk_ships.hint.35": "Zmyj farbę",
   "ship.yblk_ships.gun_wait": "Przeładowanie · %s s",
   "ship.yblk_ships.hint.34": "Dzwon",

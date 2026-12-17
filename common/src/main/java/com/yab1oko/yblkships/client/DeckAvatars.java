@@ -19,6 +19,12 @@ public final class DeckAvatars {
         return id==null ? null : viewer.level().getEntity(id);
     }
 
+    /** The deck contact will drive this mob's walk cycle at the end of the tick. */
+    public static boolean controlsStride(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.Mob mob && supports.containsKey(mob)
+                && CrewFacing.sailor(mob);
+    }
+
     public static void localDeck(Entity ship) {
         localDeck = ship;
     }
@@ -27,12 +33,14 @@ public final class DeckAvatars {
         return ship == localDeck;
     }
 
+    private final CrewFacing crew = new CrewFacing();
     private final Map<Integer, DeckAvatars.Contact> contacts = new HashMap<>();
 
     public void clear() {
         localDeck = null;
         supports.clear();
         this.contacts.clear();
+        crew.clear();
     }
 
     public void receive(int walkerId, int shipId, Vec3 local, float lift) {
@@ -43,7 +51,7 @@ public final class DeckAvatars {
             }
         } else if (current != null && current.shipId == shipId) {
             current.target = local.add(0, lift, 0);
-            current.steps = 3;
+            current.steps = Math.max(3, current.steps);
             current.age = 0;
         } else {
             this.contacts.put(walkerId, new DeckAvatars.Contact(shipId, local.add(0, lift, 0)));
@@ -51,6 +59,7 @@ public final class DeckAvatars {
     }
 
     public void tick(ClientLevel level) {
+        HammerPose.tick(level);
         if (level == null) {
             this.clear();
         } else {
@@ -70,6 +79,16 @@ public final class DeckAvatars {
                             return true;
                         } else {
                             supports.put(avatar,contact.shipId);
+                            if (avatar instanceof net.minecraft.world.entity.Mob mob) {
+                                Vec3 post = crew.lastPost(mob);
+                                if (post != null && post.distanceToSqr(mob.position()) < 36) {
+                                    // Blend the dismount onto the first walking contact, even
+                                    // when the receiving vessel is facing the other way.
+                                    contact.local = post.subtract(ship.xo,ship.yo,ship.zo)
+                                            .yRot(ship.yRotO * net.minecraft.util.Mth.DEG_TO_RAD);
+                                    contact.steps = Math.abs(contact.local.y - contact.target.y) > 1 ? 8 : 4;
+                                }
+                            }
                             Vec3 previous = contact.local;
                             if (contact.steps > 0) {
                                 contact.local = previous.lerp(contact.target, 1.0 / contact.steps--);
@@ -86,13 +105,22 @@ public final class DeckAvatars {
                             avatar.xOld = ship.xOld + old.x;
                             avatar.yOld = ship.yOld + oldHeight + old.y;
                             avatar.zOld = ship.zOld + old.z;
+                            if (avatar instanceof net.minecraft.world.entity.Mob mob)
+                                crew.walk(mob, ship, contact.local.subtract(previous).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
                             float stride = (float)Math.min(1.0, previous.subtract(contact.local).horizontalDistance() * 4.0);
-                            avatar.walkAnimation.setSpeed(stride);
-                            avatar.walkAnimation.update(stride, 1.0F);
+                            if (controlsStride(avatar)) {
+                                // Ignore small corrections and ease into a stride, without
+                                // letting knockback create a sprint in place.
+                                avatar.walkAnimation.update(stride < .08F ? 0 : Math.min(.82F, stride), .48F);
+                            } else {
+                                avatar.walkAnimation.setSpeed(stride);
+                                avatar.walkAnimation.update(stride, 1.0F);
+                            }
                             return false;
                         }
                     }
                 );
+            crew.tick(level);
         }
     }
 

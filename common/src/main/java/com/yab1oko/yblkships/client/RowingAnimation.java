@@ -94,7 +94,10 @@ public final class RowingAnimation {
 
     public static void arms(PlayerModel<?> model, LivingEntity player, float partialTick) {
         if (HaulAnimation.arms(model, player, partialTick)) return;
-        if (player.getVehicle() instanceof com.yab1oko.yblkships.drakkar.SidePassenger seat && seat.isSidePassenger(player)) {
+        // A standing NPC may keep a station reserved during a crossing. Never
+        // apply the player's seated pose to that NPC's shared PlayerModel.
+        if (player instanceof AbstractClientPlayer
+                && player.getVehicle() instanceof com.yab1oko.yblkships.drakkar.SidePassenger seat && seat.isSidePassenger(player)) {
             model.leftLeg.xRot = model.rightLeg.xRot = -1.24F;
             model.leftPants.copyFrom(model.leftLeg);
             model.rightPants.copyFrom(model.rightLeg);

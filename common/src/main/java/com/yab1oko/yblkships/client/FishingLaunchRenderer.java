@@ -188,7 +188,8 @@ public final class FishingLaunchRenderer extends EntityRenderer<FishingLaunch> {
         float payout = extension;
         payout *= payout * (3 - 2 * payout);
 
-        for (DrakkarRenderer.Batch batch : this.batches) {
+        for (DrakkarRenderer.Batch original : this.batches) {
+            var batch=CutMesh.apply(launch,original,pose,buffers,light);
             DrakkarRenderer.Mesh mesh = batch.mesh();
             if (launch.assembly().stage() == 0 == mesh.part().equals("yard_frame") && mesh.buildStep() <= launch.assembly().stage()) {
                 pose.pushPose();

@@ -58,9 +58,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 public class Drakkar extends WoodenShip implements HullGrowth.Owner, ShipHardware.Owner, HullCollision.Vessel {
+    @Override public boolean swapHelm(net.minecraft.world.entity.LivingEntity next) { return seats.swapHelm(next); }
+    @Override public void setCaptainRig(boolean underway, boolean anchor) {
+        entityData.set(ANCHORED, anchor);
+        entityData.set(RAISED, underway);
+    }
+
     public boolean seatAnimal(net.minecraft.world.entity.Mob mob) { return seats.seatAnimal(mob); }
 
     private static final EntityDataAccessor<CompoundTag> PLAYER_SEATS = SynchedEntityData.defineId(Drakkar.class, EntityDataSerializers.COMPOUND_TAG);
+    @Override boolean restorePilot(net.minecraft.world.entity.Mob npc) { return seats.board(npc,0); }
     private final DeckSeats seats = new DeckSeats(this, PLAYER_SEATS, 5);
     private final SailingHelm sailingHelm = new SailingHelm();
     private static final EntityDataAccessor<Integer> GROWTH = SynchedEntityData.defineId(Drakkar.class, EntityDataSerializers.INT);
@@ -349,6 +356,10 @@ public class Drakkar extends WoodenShip implements HullGrowth.Owner, ShipHardwar
         }
     }
 
+    void repairPlanks(DamageControl.Stock stock) {
+        for(int i=0;i<cargo.length;i++)stock.scan(cargo[i],fitting(i));
+    }
+
     public ItemStack fitting(int slot) {
         return (ItemStack)this.entityData.get(deckKey(slot));
     }
@@ -529,6 +540,11 @@ public class Drakkar extends WoodenShip implements HullGrowth.Owner, ShipHardwar
     }
 
     protected void positionRider(Entity passenger, MoveFunction move) {
+        Vec3 crossing=Boarding.position(this,passenger);
+        if(crossing!=null) {
+            move.accept(passenger,crossing.x,crossing.y,crossing.z);
+            return;
+        }
         int index = this.seats.index(passenger);
         if (index >= 0) {
             Vec3 seat = this.bench(index).yRot(-this.getYRot() * (float) (Math.PI / 180.0));
@@ -608,7 +624,9 @@ public class Drakkar extends WoodenShip implements HullGrowth.Owner, ShipHardwar
             this.sailingHelm.advance(this, true, this.deployed, this.anchorHolding(), HULL.halfLength());
             HullBuoyancy.apply(this);
             super.tick();
+            if(isRemoved())return;
             this.hardware.tick();
+            if(level() instanceof ServerLevel ocean) Boarding.tick(this,ocean);
             if (!this.level().isClientSide) {
                 this.deck.acquire();
                 this.deck.advance();

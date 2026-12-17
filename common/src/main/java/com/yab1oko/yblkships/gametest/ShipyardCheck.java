@@ -107,6 +107,34 @@ public final class ShipyardCheck {
                 brig.tick();
             }
 
+            // Check the actual moving ladder entity rather than just the model coordinates.
+            var oldPos=builder.position();
+            float oldYaw=builder.getYRot(),oldPitch=builder.getXRot(),oldBrigYaw=brig.getYRot();
+            var oldVelocity=builder.getDeltaMovement();
+            boolean oldCrouch=builder.isShiftKeyDown();
+            try {
+                for (float yaw : new float[]{0,90,217}) {
+                    brig.setYRot(yaw);
+                    brig.hardware().tick();
+                    var foot=new net.minecraft.world.phys.Vec3(-1.21,brig.deckHeight(-5.6),-5.6).yRot(-yaw * (float)Math.PI/180);
+                    builder.setPos(brig.position().add(foot));
+                    builder.setYRot(yaw+180);builder.setXRot(0);
+                    var ladder=com.yab1oko.yblkships.drakkar.CabinEntrance.ladderAt(builder,brig);
+                    helper.assertTrue(ladder!=null && ladder.role()==121,"No helm ladder at yaw "+yaw);
+                    builder.setShiftKeyDown(true);
+                    helper.assertTrue(!ladder.climb(builder),"Crouching must stop climbing");
+                    builder.setShiftKeyDown(false);
+                    helper.assertTrue(ladder.climb(builder) && builder.getDeltaMovement().y>0,"Cannot climb toward wheel");
+                    builder.setPos(builder.getX(),brig.getY()+4.08,builder.getZ());
+                    helper.assertTrue(ladder.climb(builder),"Cannot step onto roof");
+                    var local=builder.position().subtract(brig.position()).yRot(yaw * (float)Math.PI/180);
+                    helper.assertTrue(brig.onCabinRoof(local) && Math.abs(local.y-4.275)<.001,"Ladder lands outside helm deck "+local);
+                    helper.assertTrue(com.yab1oko.yblkships.drakkar.CabinEntrance.ladderAt(builder,brig)==null,"Stuck on top rung");
+                }
+            } finally {
+                builder.setPos(oldPos); builder.setYRot(oldYaw); builder.setXRot(oldPitch);builder.setShiftKeyDown(oldCrouch);
+                builder.setDeltaMovement(oldVelocity);brig.setYRot(oldBrigYaw);brig.hardware().tick();
+            }
             helper.assertTrue(Math.abs(brig.getY() - surface.getY()) < 1.05, "New brig sank after launch: " + brig.getY());
             brig.setPos(brig.getX(), surface.getY() - 5, brig.getZ());
 

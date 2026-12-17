@@ -26,7 +26,17 @@ public class Probe implements net.fabricmc.api.ClientModInitializer {
      if(!f.exists())continue;
      var lines=java.nio.file.Files.readAllLines(f.toPath());f.delete();
      for(String l:lines){
-      if(l.startsWith("wait "))Thread.sleep(Long.parseLong(l.substring(5)));
+      if(l.equals("sample")){
+       for(int i=0;i<6;i++){
+        Thread.sleep(1000);
+        Runtime runtime=Runtime.getRuntime();
+        long heap=(runtime.totalMemory()-runtime.freeMemory())/1048576;
+        long gc=java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
+          .mapToLong(b->b.getCollectionTime()).sum();
+        System.out.println("BENCH "+invoke(game,"method_47599")+" "+invoke(game,"method_47600")
+          +" "+invoke(server,"method_3830")+" "+heap+" "+gc);
+       }
+      }else if(l.startsWith("wait "))Thread.sleep(Long.parseLong(l.substring(5)));
       else if(l.startsWith("shot ")){
        Class<?> sc=Class.forName("net.minecraft.class_318");
        ((Executor)game).execute(()->invoke(sc,"method_22690",new File("."),l.substring(5)+".png",invoke(game,"method_1522"),(Consumer<Object>)System.out::println));

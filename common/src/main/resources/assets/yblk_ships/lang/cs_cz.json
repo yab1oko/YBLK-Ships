@@ -1,4 +1,13 @@
 {
+  "ship.yblk_ships.leaks": "Průsaků %s • Podpalubí %s%% • +%s%%/s • Prkna %s",
+  "ship.yblk_ships.patch": "Záplata hotová • Zbývající průsaky %s • Trup %s%%",
+  "ship.yblk_ships.patch_progress": "Záplata %s/%s • Zbývající prkna %s • Přítok +%s%%/s",
+  "ship.yblk_ships.sinking": "Podpalubí je zaplavené! Loď se potopí za %s s. Utěsni díry!",
+  "subtitles.yblk_ships.cannon": "Lodní dělo střílí",
+  "subtitles.yblk_ships.hammer": "Kladivo klepe do dřeva",
+  "hud.yblk_ships.crew.alive": "Naživu",
+  "hud.yblk_ships.crew.friends": "Společníci",
+  "hud.yblk_ships.crew.raiders": "Nájezdníci",
   "ship.yblk_ships.hint.35": "Smýt barvu",
   "ship.yblk_ships.gun_wait": "Přebíjení · %s s",
   "ship.yblk_ships.hint.34": "Zvon",

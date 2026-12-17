@@ -119,6 +119,8 @@ public final class FabricShips implements ModInitializer {
             }
         };
         ServerLivingEntityEvents.AFTER_DEATH.register((AfterDeath)(mob, source) -> CrewManifest.died(mob));
+        Registry.register(BuiltInRegistries.SOUND_EVENT, ShotEffects.REPORT_ID, ShotEffects.REPORT);
+        Registry.register(BuiltInRegistries.SOUND_EVENT, ShotEffects.HAMMER_ID, ShotEffects.HAMMER);
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, ShotEffects.BURST_ID, ShotEffects.BURST);
         Registry.register(BuiltInRegistries.PARTICLE_TYPE, ShotEffects.SMOKE_ID, ShotEffects.SHOT_SMOKE);
         Registry.register(BuiltInRegistries.RECIPE_TYPE, BuildCosts.TYPE_ID, BuildCosts.TYPE);

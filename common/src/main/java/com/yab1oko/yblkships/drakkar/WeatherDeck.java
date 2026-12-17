@@ -58,6 +58,18 @@ public final class WeatherDeck {
         }
     }
 
+    void repairPlanks(DamageControl.Stock stock) {
+        // Slots 0–3 are deck posts. Slots 19 and above are cabin furniture.
+        for(int i=4;i<Math.min(19,bins.length);i++)stock.scan(bins[i],fitting(i));
+    }
+
+    boolean takeRound(net.minecraft.world.item.Item round) {
+        for (SimpleContainer bin:bins) for(int i=0;i<bin.getContainerSize();i++) {
+            if(bin.getItem(i).is(round))return !bin.removeItem(i,1).isEmpty();
+        }
+        return false;
+    }
+
     public int size() {
         return this.keys.size();
     }

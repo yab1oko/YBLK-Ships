@@ -141,6 +141,7 @@ public class CannonballExplosion extends Explosion {
         ForgeEventFactory.onExplosionDetonate(self.getLevel(), this, list, diameter);
 
         for (Entity entity : list) {
+            if (self.getSource() instanceof com.yab1oko.yblkships.physics.HullImpact shot && shot.fromSameShip(entity)) continue;
             if (!entity.ignoreExplosion()) {
                 double d12 = Math.sqrt(entity.distanceToSqr(this.getPosition())) / diameter;
                 if (!(d12 > 1.0)) {
@@ -207,6 +208,8 @@ public class CannonballExplosion extends Explosion {
                                 self.getHitPlayers().put(player, vec31);
                             }
                         } else {
+                            if (entity instanceof com.yab1oko.yblkships.drakkar.Brig)
+                                vec31 = com.yab1oko.yblkships.physics.HullImpact.brigImpulse(vec31);
                             entity.setDeltaMovement(entity.getDeltaMovement().add(vec31));
                         }
                     }

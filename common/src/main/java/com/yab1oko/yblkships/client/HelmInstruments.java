@@ -41,12 +41,9 @@ public final class HelmInstruments {
         int col=72+Math.max(font.width(label(20)),Math.max(font.width(bow),font.width(from)));
         int end=col+font.width(" \u00b7 360\u00b0")+9;
         for(String point:points) end=Math.max(end,col+font.width(point+" \u00b7 360\u00b0")+9);
-        g.fill(2,0,end-2,50,0xFF322416);
-        g.fill(0,2,end,48,0xFF322416);
-        g.fill(2,2,end-2,48,0xFF80552F);
+        frame(g, end, 50);
         g.fill(64,4,end-4,46,0xFFF1D8A5);
         for(int dy:new int[]{17,31}) g.fill(67,dy,end-7,dy+1,0xFFC79E64);
-        for(int dx:new int[]{2,end-4}) for(int dy:new int[]{2,46}) g.fill(dx,dy,dx+2,dy+2,0xFFF7CA73);
         dial(g,mc,heading,wind.yaw(),points);
         if (ViewOptions.wind) {
             g.drawString(font,from,68,7,0xFF932D16,false);
@@ -74,6 +71,13 @@ public final class HelmInstruments {
         SailKeys.draw(g, ship, next);
         g.setColor(1,1,1,1);
         g.pose().popPose();
+    }
+
+    static void frame(GuiGraphics g, int width, int height) {
+        g.fill(2,0,width-2,height,0xFF322416);
+        g.fill(0,2,width,height-2,0xFF322416);
+        g.fill(2,2,width-2,height-2,0xFF80552F);
+        for(int dx:new int[]{2,width-4}) for(int dy:new int[]{2,height-4}) g.fill(dx,dy,dx+2,dy+2,0xFFF7CA73);
     }
 
     private static String direction(String[] points, float angle) {

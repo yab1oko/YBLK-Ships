@@ -49,6 +49,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class FishingLaunch extends WoodenShip implements com.yab1oko.yblkships.physics.RowingSeat, HullCollision.Vessel, ShipAssembly.Hull, HullGrowth.Owner, ShipHardware.Owner {
+    @Override public boolean swapHelm(net.minecraft.world.entity.LivingEntity next) { return seats.swapHelm(next); }
+    @Override public void setCaptainRig(boolean underway, boolean anchor) {
+        entityData.set(FOLDED, !underway);
+    }
+
     public boolean seatAnimal(net.minecraft.world.entity.Mob mob) { return seats.seatAnimal(mob); }
 
     private static final EntityDataAccessor<net.minecraft.nbt.CompoundTag> POST = SynchedEntityData.defineId(FishingLaunch.class, EntityDataSerializers.COMPOUND_TAG);

@@ -254,7 +254,6 @@ public class CannonEntity extends Entity implements ShipHardware.FieldCharge {
         if (cooldown() > 0) return;
         if (!level().isClientSide) entityData.set(READY, level().getGameTime() + ShipHardware.COOLDOWN_TICKS);
         this.setCannonball(ItemStack.EMPTY);
-        this.playSound(SoundEvents.GENERIC_EXPLODE, 1.5F, this.level().getRandom().nextFloat() * 0.05F + 0.01F);
         CannonballEntity cannonball = new CannonballEntity(this);
         entityData.set(POWDER,0);
         Vec3 direction = Vec3.directionFromRotation(this.getXRot(), this.getYRot());

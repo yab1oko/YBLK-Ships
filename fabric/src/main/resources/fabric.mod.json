@@ -1,5 +1,5 @@
 {
-  "schemaVersion":1, "id":"yblk_ships", "name":"YBLK Ships", "version":"1.0",
+  "schemaVersion":1, "id":"yblk_ships", "name":"YBLK Ships", "version":"1.2",
   "authors":["yab1oko"], "description":"Build sailing ships at the shipyard, walk their decks, fit out cabins and transport cargo with your crew.", "contributors":["Freeziu (PL)", "Windflame (RU)", "celdak (CZ)"],
   "license":"MIT", "icon":"icon.png", "environment":"*",
   "mixins":["yblk_ships.fabric.mixins.json","yblk_ships.deck.mixins.json"],

@@ -21,7 +21,7 @@ def launch(mode):
  d=root/mode;mods=d/'mods';mods.mkdir(parents=True,exist_ok=True)
  version=json.loads((root.parent/'fabric/src/main/resources/fabric.mod.json').read_bytes())['version']
  filename=f'yblk_ships-fabric-1.20.1-{version}.jar'
- current=root.parent/'release'/filename
+ current=Path(os.environ['YBLK_QA_JAR']) if 'YBLK_QA_JAR' in os.environ else root.parent/'release'/filename
  for previous in mods.glob('yblk_ships-fabric-*.jar'):
   if previous.name!=current.name:
    archive=d/'previous';archive.mkdir(exist_ok=True)

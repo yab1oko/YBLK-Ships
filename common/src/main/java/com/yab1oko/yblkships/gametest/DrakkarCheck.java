@@ -633,7 +633,16 @@ public final class DrakkarCheck {
             hardware.use(count + expected + i, swimmer, hand);
             Vec3 posOnDeck = swimmer.position().subtract(ship.position()).yRot(ship.getYRot() * (float) (Math.PI / 180.0));
             if (hardware.ladders().get(i).y > 1.0) {
-                h.assertTrue(posOnDeck.y >= 4.924999952316284 && posOnDeck.z < -2.9, "Ladder must land on cabin roof");
+                if (ship instanceof Brig brig) {
+                    h.assertTrue(brig.onCabinRoof(posOnDeck) && Math.abs(posOnDeck.y-Brig.ROOF_HEIGHT-.025)<.001,
+                        "Ladder must land on the brig helm deck");
+                    hardware.use(count + expected + i,swimmer,hand);
+                    Vec3 back=swimmer.position().subtract(ship.position()).yRot(ship.getYRot() * (float)(Math.PI / 180.0));
+                    h.assertTrue(brig.onDeck(back) && back.z > -5.9 && Math.abs(back.y-brig.deckHeight(back.z)-.035)<.001,
+                        "Descending must land clear of the cabin wall");
+                } else {
+                    h.assertTrue(posOnDeck.y >= Coaster.ROOF_HEIGHT && posOnDeck.z < -2.9, "Ladder must land on cabin roof");
+                }
             } else {
                 h.assertTrue(swimmer.position().distanceToSqr(foot) < 1e-8 && swimmer.getDeltaMovement().y > 0,
                     "Boarding starts on the bottom rung");

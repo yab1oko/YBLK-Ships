@@ -16,6 +16,16 @@
       "getBedOrientation": "Lnet/minecraft/world/entity/LivingEntity;m_21259_()Lnet/minecraft/core/Direction;",
       "checkBedExists": "Lnet/minecraft/world/entity/LivingEntity;m_21334_()Z"
     },
+    "com/yab1oko/yblkships/mixins/deck/DeckStride": {
+      "calculateEntityAnimation": "Lnet/minecraft/world/entity/LivingEntity;m_267651_(Z)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/CrewHands": {
+      "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V": "Lnet/minecraft/client/renderer/entity/layers/ItemInHandLayer;m_6494_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V"
+    },
+    "com/yab1oko/yblkships/mixins/deck/DeckStance": {
+      "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;m_7392_(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+      "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V": "Lnet/minecraft/client/model/EntityModel;m_6973_(Lnet/minecraft/world/entity/Entity;FFFFF)V"
+    },
     "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
       "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/client/player/LocalPlayer;m_108637_()Z",
       "startUseItem": "Lnet/minecraft/client/Minecraft;m_91277_()V"
@@ -98,6 +108,16 @@
       "com/yab1oko/yblkships/mixins/deck/ShipSleep": {
         "getBedOrientation": "Lnet/minecraft/world/entity/LivingEntity;m_21259_()Lnet/minecraft/core/Direction;",
         "checkBedExists": "Lnet/minecraft/world/entity/LivingEntity;m_21334_()Z"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DeckStride": {
+        "calculateEntityAnimation": "Lnet/minecraft/world/entity/LivingEntity;m_267651_(Z)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/CrewHands": {
+        "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V": "Lnet/minecraft/client/renderer/entity/layers/ItemInHandLayer;m_6494_(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V"
+      },
+      "com/yab1oko/yblkships/mixins/deck/DeckStance": {
+        "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V": "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;m_7392_(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+        "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V": "Lnet/minecraft/client/model/EntityModel;m_6973_(Lnet/minecraft/world/entity/Entity;FFFFF)V"
       },
       "com/yab1oko/yblkships/mixins/deck/ShipUseInput": {
         "Lnet/minecraft/client/player/LocalPlayer;isHandsBusy()Z": "Lnet/minecraft/client/player/LocalPlayer;m_108637_()Z",

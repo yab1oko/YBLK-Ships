@@ -59,7 +59,7 @@ public final class OceanMotion {
 
     private static Entity vessel(Entity e) {
         if (e instanceof CabinEntrance part) return part.hull();
-        if (e instanceof net.minecraft.world.entity.player.Player && !e.isPassenger()) {
+        if (e instanceof net.minecraft.world.entity.LivingEntity && !e.isPassenger()) {
             Entity deck=DeckAvatars.support(e);
             if (deck!=null) return deck;
         }

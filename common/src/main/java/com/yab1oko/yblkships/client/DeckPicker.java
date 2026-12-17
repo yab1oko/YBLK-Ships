@@ -1,6 +1,8 @@
 package com.yab1oko.yblkships.client;
 
 import com.yab1oko.yblkships.drakkar.CabinEntrance;
+import com.yab1oko.yblkships.drakkar.ShipRepair;
+import com.yab1oko.yblkships.drakkar.HullEquipment;
 import com.yab1oko.yblkships.drakkar.HullLivery;
 import com.yab1oko.yblkships.physics.HullCollision;
 import net.minecraft.client.Minecraft;
@@ -19,6 +21,32 @@ public final class DeckPicker {
         }
         if (previous instanceof EntityHitResult hit && !(hit.getEntity() instanceof HullCollision.Vessel)
             && !(hit.getEntity() instanceof CabinEntrance)) return;
+        if(ShipRepair.equipped(mc.player)) {
+            var limit=mc.player.pick(reach,partial,false).getLocation();
+            double closest=Double.MAX_VALUE;
+            EntityHitResult repair=null;
+            for(var ship:mc.level.getEntities(mc.player,new AABB(eye,end).inflate(12),e->e instanceof HullEquipment)) {
+                var point=ShipRepair.aim(ship,eye,limit);
+                if(point==null || eye.distanceToSqr(point)>=closest)continue;
+                // The brig's bow and stern are outside vanilla's central hitbox.
+                // Reuse a nearby interaction anchor for the same vessel.
+                net.minecraft.world.entity.Entity handle=ship;
+                double gap=ship.getBoundingBox().distanceToSqr(eye);
+                for(var part:mc.level.getEntitiesOfClass(CabinEntrance.class,new AABB(eye,point).inflate(3))) {
+                    if(!part.belongsTo(ship))continue;
+                    double d=part.getBoundingBox().distanceToSqr(eye);
+                    if(d<gap){gap=d;handle=part;}
+                }
+                if(gap>reach*reach)continue;
+                closest=eye.distanceToSqr(point);
+                repair=new EntityHitResult(handle,point);
+            }
+            if(repair!=null) {
+                mc.hitResult=repair;
+                mc.crosshairPickEntity=repair.getEntity();
+                return;
+            }
+        }
         var targets = mc.level.getEntitiesOfClass(CabinEntrance.class,new AABB(eye,end).inflate(.65));
         if (targets.isEmpty()) return;
         HitResult block = mc.player.pick(reach,partial,false);

@@ -269,7 +269,7 @@ public final class CabinEntrance extends Entity {
             Vec3 local = new Vec3((Vector3f)this.entityData.get(OFFSET));
             double floor = hull instanceof Brig b ? b.deckHeight(local.z) : ((Coaster)hull).floorHeight(local.z);
             double inward = Math.copySign(hull instanceof Brig ? 2.30 : 1.85, local.x);
-            Vec3 landing = this.role() == 121 ? new Vec3(local.x, 4.9499999523162845, -3.15) : new Vec3(inward, floor + 0.025, local.z);
+            Vec3 landing = this.role() == 121 ? ShipHardware.upperLanding(hull,local) : new Vec3(inward, floor + 0.025, local.z);
             return hull.position().add(landing.yRot(-hull.getYRot() * (float) (Math.PI / 180.0)));
         } else {
             return null;
@@ -476,6 +476,7 @@ public final class CabinEntrance extends Entity {
     }
 
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if(ShipRepair.begin(hull(),player,hand))return InteractionResult.sidedSuccess(level().isClientSide);
         if (!visibleTo(player)) return InteractionResult.FAIL;
         if (HullEquipment.use(hull(),player,hand)) return InteractionResult.sidedSuccess(level().isClientSide);
         if (paintAnchor() && hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -657,6 +658,13 @@ public final class CabinEntrance extends Entity {
             && (hull instanceof WoodenShip || hull instanceof YblkRowboat)
             && hull.isAlive()
             && hull.hurt(source, amount);
+    }
+
+    // These are use targets, not solid geometry. In particular the helm overlaps
+    // the pilot. HullStrike handles contacts with the ship independently.
+    @Override
+    public boolean canBeHitByProjectile() {
+        return false;
     }
 
     public boolean isPickable() {

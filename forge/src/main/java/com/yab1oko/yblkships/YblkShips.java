@@ -45,6 +45,8 @@ public class YblkShips {
         IEventBus eventBus = FMLJavaModLoadingContext.get().getModEventBus();
         eventBus.addListener((net.minecraftforge.registries.RegisterEvent event) -> {
             event.register(Registries.MENU,SailMenu.ID,()->SailMenu.type=net.minecraftforge.common.extensions.IForgeMenuType.create(SailMenu::new));
+            event.register(Registries.SOUND_EVENT, ShotEffects.REPORT_ID, () -> ShotEffects.REPORT);
+            event.register(Registries.SOUND_EVENT, ShotEffects.HAMMER_ID, () -> ShotEffects.HAMMER);
             event.register(Registries.PARTICLE_TYPE, ShotEffects.BURST_ID, () -> ShotEffects.BURST);
             event.register(Registries.PARTICLE_TYPE, ShotEffects.SMOKE_ID, () -> ShotEffects.SHOT_SMOKE);
             event.register(Registries.RECIPE_TYPE, BuildCosts.TYPE_ID, () -> BuildCosts.TYPE);

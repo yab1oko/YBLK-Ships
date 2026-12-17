@@ -55,6 +55,13 @@ public final class Brig
     WeatherDeck.Owner,
     HullCollision.Vessel,
     RaiderShips.Vessel {
+    @Override public boolean swapHelm(net.minecraft.world.entity.LivingEntity next) { return seats.swapHelm(next); }
+    @Override public void setCaptainRig(boolean underway, boolean anchor) {
+        entityData.set(ANCHOR, anchor);
+        entityData.set(SAIL_OPEN, underway);
+        entityData.set(JIB_OPEN, underway);
+    }
+
     public boolean seatAnimal(net.minecraft.world.entity.Mob mob) { return seats.seatAnimal(mob); }
 
     private static final EntityDataAccessor<Boolean> SAIL_OPEN = SynchedEntityData.defineId(Brig.class, EntityDataSerializers.BOOLEAN);
@@ -94,12 +101,22 @@ public final class Brig
     private static final EntityDataAccessor<Boolean> ANCHOR = SynchedEntityData.defineId(Brig.class, EntityDataSerializers.BOOLEAN);
     private final RaiderShips.Broadside broadside = new RaiderShips.Broadside();
     private final RaiderPatrol patrol = new RaiderPatrol();
+
+    public boolean closingOn(Brig target) {
+        return patrol.closingOn(target);
+    }
     public final DeckWalking deck;
     private boolean raidStocked;
     private final SimpleContainer hold = new SimpleContainer(27);
     public static final Vec3 BERTH = new Vec3(-1.57, 1.75, -7.95);
     private static final EntityDataAccessor<Boolean> DOOR = SynchedEntityData.defineId(Brig.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<CompoundTag> PLAYER_SEATS = SynchedEntityData.defineId(Brig.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Integer> CREW_ROLL = SynchedEntityData.defineId(Brig.class, EntityDataSerializers.INT);
+    private final CrewRoll encounter = new CrewRoll();
+
+    public int crewRoll() { return entityData.get(CREW_ROLL); }
+    void crewRoll(int counts) { entityData.set(CREW_ROLL, counts); }
+    @Override boolean restorePilot(net.minecraft.world.entity.Mob npc) { return seats.board(npc,0); }
     private final DeckSeats seats = new DeckSeats(this, PLAYER_SEATS, 5);
     private final CabinEntrance[] controls = new CabinEntrance[3];
     private float oldDoor;
@@ -176,6 +193,10 @@ public final class Brig
         return (Brig)((EntityType)BuiltInRegistries.ENTITY_TYPE.get(raider ? RAIDER_ID : ID)).create(level);
     }
 
+    @Override public float strengthMultiplier() {
+        return raider() ? 2.5F : (ironBow() ? 1.25F : 1F);
+    }
+
     public boolean raider() {
         return BuiltInRegistries.ENTITY_TYPE.getKey(this.getType()).equals(RAIDER_ID);
     }
@@ -242,6 +263,7 @@ public final class Brig
         }
 
         this.entityData.define(CREW_SEATS, new CompoundTag());
+        this.entityData.define(CREW_ROLL, 0);
         this.entityData.define(ASSEMBLY, 8);
         this.entityData.define(WOOD, VanillaWood.OAK.ordinal());
         this.entityData.define(SAIL, DyeColor.WHITE.getId());
@@ -251,6 +273,7 @@ public final class Brig
     }
 
     public InteractionResult interactAt(Player player, Vec3 point, InteractionHand hand) {
+        if(ShipRepair.begin(this,player,hand))return InteractionResult.sidedSuccess(level().isClientSide);
         if (HullEquipment.fitting(player,hand) && HullEquipment.use(this,player,hand))
             return InteractionResult.sidedSuccess(level().isClientSide);
         if (HullLivery.tool(player.getItemInHand(hand))) return interact(player, hand);
@@ -357,6 +380,7 @@ public final class Brig
 
             HullBuoyancy.apply(this);
             super.tick();
+            if(isRemoved())return;
             this.hardware.tick();
             this.oldDoor = this.currentDoor;
             this.currentDoor = Mth.approach(this.currentDoor, this.doorOpen() ? 1.0F : 0.0F, 0.16F);
@@ -376,6 +400,8 @@ public final class Brig
                 this.weather.tick(sea);
                 if (!this.raider()) {
                     this.seats.update(sea);
+                    Boarding.tick(this,sea);
+                    encounter.tick(this,sea);
                 }
 
                 for (int i = 0; i < (raider() ? 1 : this.controls.length); i++) {
@@ -403,7 +429,6 @@ public final class Brig
         if (type == MoverType.SELF) {
             if (this.raider() && this.level() instanceof ServerLevel sea) {
                 motion = this.patrol.steer(sea, this, motion.y);
-                this.setYRot(this.getYRot() + this.patrol.turn * (float)HullCollision.safeFraction(this, HULL, Vec3.ZERO, this.patrol.turn));
             }
 
             if (this.anchorHolding()) {
@@ -415,10 +440,22 @@ public final class Brig
             }
         }
 
+        boolean steering = type == MoverType.SELF && raider() && !level().isClientSide;
+        double x = getX(), z = getZ();
+        double distance = motion.horizontalDistance();
+        float rudder = steering && distance > 1E-6 ? patrol.turn : 0;
         if (type == MoverType.SELF || type == MoverType.PLAYER) {
-            motion = this.clipMotion(motion, HullCollision.moveFraction(this, HULL, motion, 0));
+            double fraction = HullCollision.moveFraction(this, HULL, motion, rudder);
+            motion = this.clipMotion(motion, fraction);
         }
         super.move(type, motion);
+        if (steering) {
+            // Resolve translation and yaw together. Vanilla can clip a second
+            // time, so use the travel actually made rather than the request.
+            double made = Math.hypot(getX() - x, getZ() - z);
+            patrol.travelled(distance < 1E-6 ? 0 : Math.min(1, made / distance));
+            setYRot(getYRot() + patrol.turn);
+        }
     }
 
     public Vec3 getDismountLocationForPassenger(LivingEntity rider) {
@@ -482,7 +519,14 @@ public final class Brig
     }
 
     protected void positionRider(Entity rider, MoveFunction mover) {
-        Vec3 sideSeat = this.seats.sidePosition(rider);
+        if (rider instanceof Mob && (!raider() || DamageControl.assignment(this,rider)!=null)) {
+            Vec3 crossing=Boarding.position(this,rider);
+            if(crossing!=null) {
+                mover.accept(rider,crossing.x,crossing.y,crossing.z);
+                return;
+            }
+        }
+        Vec3 sideSeat = this.raider() ? null : this.seats.sidePosition(rider);
         if (sideSeat != null) {
             mover.accept(rider, sideSeat.x, sideSeat.y, sideSeat.z);
             return;
@@ -508,7 +552,7 @@ public final class Brig
             }
 
             if (seat == 5) {
-                Vec3 spot = this.local(BERTH.x, BERTH.y + .5625 + rider.getMyRidingOffset(), BERTH.z);
+                Vec3 spot = this.local(BERTH.x, BERTH.y + (CrewPost.standing(rider) ? 0 : .5625 + rider.getMyRidingOffset()), BERTH.z);
                 mover.accept(rider, spot.x, spot.y, spot.z);
                 return;
             }
@@ -527,7 +571,10 @@ public final class Brig
             rider.setYBodyRot(facing);
             rider.setYHeadRot(facing);
         }
-        Vec3 pos = this.local(x, y + rider.getMyRidingOffset(), z);
+        // The riding offset sinks a standing model into the planks.
+        double feet = CrewPost.standing(rider) ? (seat == 0 ? ROOF_HEIGHT : deckHeight(z) + .02)
+                : y + rider.getMyRidingOffset();
+        Vec3 pos = this.local(x, feet, z);
         mover.accept(rider, pos.x, pos.y, pos.z);
     }
 
@@ -625,6 +672,11 @@ public final class Brig
 
         super.remove(reason);
     }
+
+    // Raid vessels use this channel for crew assignments, ordinary brigs for a transient crossing.
+    CompoundTag transfer() { return entityData.get(CREW_SEATS); }
+    void transfer(CompoundTag tag) { entityData.set(CREW_SEATS,tag); }
+    int crewStation(Mob crew) { return seats.crewStation(crew); }
 
     boolean seatsOccupied(int gun) { return seats.occupied(gun); }
 
