@@ -96,4 +96,4 @@
 
 JEI показывает планы верфи. Jade добавляет подсказки для отсеков на Forge. В сеть попадают поддерживаемые виды рыбы из Aquaculture 2, Tide, Upgrade Aquatic и Hybrid Aquatic, если эти моды доступны для вашего загрузчика. При включённых океанских волнах Physics Mod корабли качаются на волнах.
 
-[Сборка из исходников](README.md#build-from-source) · [Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия MIT](common/src/main/resources/LICENSE.txt) · [Авторы и переводчики](common/src/main/resources/NOTICE.txt)
+[Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия MIT](common/src/main/resources/LICENSE.txt) · [Авторы и переводчики](common/src/main/resources/NOTICE.txt)

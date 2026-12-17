@@ -104,27 +104,6 @@ In **V → Ship**, choose **Follow me by water** for a single captain following 
 
 **JEI** shows shipyard plans. **Jade** adds compartment tooltips on Forge. **Aquaculture 2**, **Tide**, **Upgrade Aquatic** and **Hybrid Aquatic** add compatible catches where available for your loader. **Physics Mod** can move ships with its ocean waves.
 
-## Build from source
-
-For Minecraft 1.20.1, use JDK 17. Run the Gradle wrapper for each loader from the repository root.
-
-```sh
-./forge/gradlew -p forge build
-./fabric/gradlew -p fabric build
-python qa/check_release.py
-```
-
-On Windows use `forge\gradlew.bat` and `fabric\gradlew.bat`. The builds go to `forge/build/libs/` and `fabric/build/libs/`. The Python check reads both JARs and validates their packaged assets, translations and loader metadata.
-
-For Minecraft 1.21.1, use JDK 21 and run `./gradlew build` inside `mc1211/neoforge` or `mc1211/fabric`.
-
-For the paired captain GameTest, build both YBLK NPC projects first. Set `NPC` to the NPC checkout. Each run uses a separate world under its loader’s build directory.
-
-```sh
-./forge/gradlew -p forge runGameTestServer "-PcaptainNpc=$NPC"
-./fabric/gradlew -p fabric runGameTestServer "-PcaptainNpc=$NPC"
-```
-
 ## Support and credits
 
 [Report a bug](https://github.com/yab1oko/YBLK-Ships/issues) with your loader, mod version and steps to reproduce it, or join [yab1oko mods on Discord](https://discord.gg/tXMBWwSuRp).
