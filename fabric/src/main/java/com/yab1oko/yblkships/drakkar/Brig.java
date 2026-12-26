@@ -663,7 +663,7 @@ public final class Brig
         if (reason.shouldDestroy() && !this.isRemoved() && !this.level().isClientSide && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
             this.hardware.drop();
             this.weather.spill();
-            Containers.dropContents(this.level(), this, this.hold);
+            WreckChest.salvageHold(this, this.hold);
         }
 
         if (reason.shouldDestroy() && this.raider()) {

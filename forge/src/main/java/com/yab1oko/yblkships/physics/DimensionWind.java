@@ -67,7 +67,7 @@ public final class DimensionWind extends SavedData {
                 }, "yblk_ships_wind");
                 long tick = server.getGameTime();
                 if (tick != state.sampledAt) {
-                    state.sample = WindField.at(state.seed, tick, server.getRainLevel(1.0F), server.getThunderLevel(1.0F));
+                    state.sample = LivingWind.sample(server, WindField.at(state.seed, tick, server.getRainLevel(1.0F), server.getThunderLevel(1.0F)));
                     state.sampledAt = tick;
                 }
 

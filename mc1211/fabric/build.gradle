@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.yab1oko'
-version = '1.2'
+version = '1.4'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main {
@@ -12,12 +12,14 @@ sourceSets.main {
 }
 
 repositories {
+    maven { url = 'https://maven.terraformersmc.com/releases'; content { includeGroup 'com.terraformersmc' } }
     maven { url = 'https://maven.blamejared.com' }
     maven { url = 'https://www.cursemaven.com' }
     mavenCentral()
 }
 
 dependencies {
+    modCompileOnly('com.terraformersmc:modmenu:11.0.3') { transitive = false }
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings loom.officialMojangMappings()
     modImplementation 'net.fabricmc:fabric-loader:0.17.3'
@@ -73,7 +75,6 @@ loom {
             name 'YBLK Ships GameTest'
             vmArg '-Dfabric-api.gametest'
             if (productionTests) vmArg '-Dyblkships.testCustomCosts=true'
-            else vmArg '-Dyblkships.testLegacyHulls=true'
             runDir(project.findProperty('shipTestDir') ?: (captainNpc.isPresent() ? 'build/gametest-captain/' + UUID.randomUUID() : productionTests ? 'build/gametest-production' : 'build/gametest'))
         }
     }
@@ -84,6 +85,7 @@ loom {
 tasks.named('processResources') {
     doFirst {
         project.delete(layout.buildDirectory.dir('resources/main/assets/yblk_ships'))
+        project.delete(layout.buildDirectory.dir('resources/main/data/yblk_ships'))
     }
 }
 
@@ -99,6 +101,7 @@ loom { mixin { useLegacyMixinAp = false } }
 // Keep server fixtures available on the test classpath only.
 tasks.named('jar') {
     exclude 'com/yab1oko/yblkships/gametest/**',
+            'data/yblk_ships/recipe/shipyard.json',
             'com/yab1oko/yblkships/fabric/*Tests*.class',
             'data/yblk_ships/structure/harbour.nbt', 'data/yblk_ships/structure/water_test.nbt'
     filesMatching('fabric.mod.json') {

@@ -43,12 +43,19 @@ public final class HullGrowth {
     }
 
     public long colonySeed(int site) {
-        UUID id = this.hull.getUUID();
+        return colonySeed(hull.getUUID(),site);
+    }
+
+    public static long colonySeed(UUID id,int site) {
         return id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23) ^ (site + 1) * -7046029254386353131L;
     }
 
     public int population(int site) {
-        Random random = new Random(this.colonySeed(site));
+        return population(hull.getUUID(),site);
+    }
+
+    public static int population(UUID id,int site) {
+        Random random = new Random(colonySeed(id,site));
 
         return switch (random.nextInt(5)) {
             case 0 -> 2;

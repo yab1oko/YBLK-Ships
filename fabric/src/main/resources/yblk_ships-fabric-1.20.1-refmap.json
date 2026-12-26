@@ -1,14 +1,10 @@
 {
   "mappings": {
-    "com/yab1oko/yblkships/fabric/client/mixin/FittingPicker": {
-      "pick": "Lnet/minecraft/class_757;method_3190(F)V"
-    },
     "com/yab1oko/yblkships/fabric/client/mixin/RowingArms": {
       "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/class_591;method_17087(Lnet/minecraft/class_1309;FFFFF)V"
     },
-    "com/yab1oko/yblkships/fabric/client/mixin/RowingCamera": {
-      "Lnet/minecraft/client/Camera;setRotation(FF)V": "Lnet/minecraft/class_4184;method_19325(FF)V",
-      "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+    "com/yab1oko/yblkships/mixins/deck/BookSprite": {
+      "render": "Lnet/minecraft/class_918;method_23179(Lnet/minecraft/class_1799;Lnet/minecraft/class_811;ZLnet/minecraft/class_4587;Lnet/minecraft/class_4597;IILnet/minecraft/class_1087;)V"
     },
     "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
       "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/class_1297;method_17835(Lnet/minecraft/class_243;)Lnet/minecraft/class_243;"
@@ -67,15 +63,11 @@
   },
   "data": {
     "named:intermediary": {
-      "com/yab1oko/yblkships/fabric/client/mixin/FittingPicker": {
-        "pick": "Lnet/minecraft/class_757;method_3190(F)V"
-      },
       "com/yab1oko/yblkships/fabric/client/mixin/RowingArms": {
         "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V": "Lnet/minecraft/class_591;method_17087(Lnet/minecraft/class_1309;FFFFF)V"
       },
-      "com/yab1oko/yblkships/fabric/client/mixin/RowingCamera": {
-        "Lnet/minecraft/client/Camera;setRotation(FF)V": "Lnet/minecraft/class_4184;method_19325(FF)V",
-        "setup": "Lnet/minecraft/class_4184;method_19321(Lnet/minecraft/class_1922;Lnet/minecraft/class_1297;ZZF)V"
+      "com/yab1oko/yblkships/mixins/deck/BookSprite": {
+        "render": "Lnet/minecraft/class_918;method_23179(Lnet/minecraft/class_1799;Lnet/minecraft/class_811;ZLnet/minecraft/class_4587;Lnet/minecraft/class_4597;IILnet/minecraft/class_1087;)V"
       },
       "com/yab1oko/yblkships/mixins/deck/CabinCollision": {
         "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;": "Lnet/minecraft/class_1297;method_17835(Lnet/minecraft/class_243;)Lnet/minecraft/class_243;"

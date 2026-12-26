@@ -3,12 +3,11 @@ plugins {
 }
 
 group = 'com.yab1oko'
-version = '1.2'
+version = '1.4'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
 }
 
 jar {
@@ -36,13 +35,11 @@ repositories {
         maven { url = uri(project.property('jeiMirror')); content { includeGroup 'mezz.jei' } }
     }
     maven { url = 'https://maven.blamejared.com/' }
-    maven { url = 'https://www.cursemaven.com/' }
     mavenCentral()
 }
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
-    compileOnly fg.deobf('curse.maven:jade-324717:4614153')
     compileOnly fg.deobf('mezz.jei:jei-1.20.1-common-api:15.2.0.21')
     compileOnly fg.deobf('mezz.jei:jei-1.20.1-forge-api:15.2.0.21')
 }
@@ -53,31 +50,21 @@ tasks.withType(JavaCompile).configureEach {
 }
 // Published mixins retain SRG shadow names. GameTest runs in Mojang's namespace.
 def namedShadows = [
-    f_103376_: 'leftPants',
-    f_103377_: 'rightPants',
-    f_108611_: 'handsBusy',
-    f_108618_: 'input',
     f_20899_: 'jumping',
-    f_20957_: 'lastClimbablePos',
-    f_38267_: 'lerpSteps',
-    f_90557_: 'xRot',
-    f_90558_: 'yRot',
-    f_90562_: 'eyeHeight',
-    f_90563_: 'eyeHeightOld',
     f_9736_: 'clientIsFloating',
+    f_9766_: 'awaitingPositionFromClient',
     f_9743_: 'player',
-    m_5893_: 'openMenu',
-    m_90566_: 'getMaxZoom',
-    m_90568_: 'move',
+    f_38267_: 'lerpSteps',
     m_90572_: 'setRotation',
     m_90584_: 'setPosition',
-    m_90592_: 'getEntity',
+    m_90592_: 'getEntity'
 ]
+
 def productionTests = providers.gradleProperty('productionTests').isPresent()
 def gameSources = tasks.register('prepareGameSources', Sync) {
     inputs.property('namedShadows', namedShadows)
     from sourceSets.main.java
-    if (productionTests) exclude '**/gametest/ShipSpawnTests.java', '**/gametest/SlotReloadTests.java', '**/gametest/FleetTests.java'
+    if (productionTests) exclude '**/gametest/ShipSpawnTests.java'
     into layout.buildDirectory.dir('generated/gameTest/java')
     filteringCharset = 'UTF-8'
     filesMatching('**/mixins/**/*.java') {
@@ -100,7 +87,7 @@ if (captainNpc.isPresent()) {
     def npc = file(captainNpc.get())
     gameSources.configure {
         from '../qa/captain/common', '../qa/captain/forge'
-        exclude '**/gametest/ReleaseTests.java', '**/gametest/ShipSpawnTests.java', '**/gametest/SlotReloadTests.java', '**/gametest/FleetTests.java'
+        exclude '**/gametest/ReleaseTests.java', '**/gametest/ShipSpawnTests.java'
     }
     sourceSets.gameTest.compileClasspath += files(new File(npc,'build/classes/java/main'))
     def npcDev = tasks.register('captainTestNpc', Jar) {
@@ -116,7 +103,6 @@ minecraft.runs {
     gameTestServer {
         workingDirectory file(gameTestDir)
         if (productionTests) property 'yblkships.testCustomCosts', 'true'
-        else property 'yblkships.testLegacyHulls', 'true'
         property 'mixin.env.disableRefMap', 'true'
         args '--mixin', 'yblk_ships.mixins.json'
         property 'forge.enabledGameTestNamespaces', 'yblk_ships'
@@ -138,5 +124,14 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 // GameTest fixtures belong only on the development classpath.
 tasks.named('jar') {
     exclude 'com/yab1oko/yblkships/gametest/**',
+            'data/yblk_ships/recipes/shipyard.json',
             'data/yblk_ships/structures/harbour.nbt', 'data/yblk_ships/structures/water_test.nbt'
+}
+
+// Old structure templates and tags must not survive incremental builds.
+tasks.withType(ProcessResources).configureEach {
+    doFirst {
+        project.delete(new File(destinationDir, 'data/yblk_ships'))
+        project.delete(new File(destinationDir, 'assets/yblk_ships'))
+    }
 }

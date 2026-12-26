@@ -10,6 +10,11 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("yblk_ships")
 @PrefixGameTestTemplate(false)
 public final class ReleaseTests {
+    @GameTest(template="water_test", batch="deckCollision")
+    public static void deckCollision(GameTestHelper h) {
+        DeckCollisionCheck.run(h);
+    }
+
     @GameTest(template="water_test",batch="fieldCharge")
     public static void fieldCharge(GameTestHelper h) {
         var level=h.getLevel();
@@ -48,6 +53,11 @@ public final class ReleaseTests {
     @GameTest(template = "water_test", batch = "release_buildPermissions")
     public static void buildPermissions(GameTestHelper h) {
         ReleaseCheck.buildPermissions(h);
+    }
+
+    @GameTest(template = "water_test", batch = "release_plans")
+    public static void plans(GameTestHelper h) {
+        ReleaseCheck.plansAndSalvage(h);
     }
 
     @GameTest(template = "water_test", batch = "release_drops")
@@ -105,6 +115,12 @@ public final class ReleaseTests {
         batch = "shipyardSloop"
     )
     public static void assembleAndPaintSloop(GameTestHelper helper) {
-        ShipyardCheck.run(helper, FakePlayerFactory.getMinecraft(helper.getLevel()), true, (ship, player) -> ship.interact(player, InteractionHand.MAIN_HAND));
+        // At the edge of the test grid the structure can load before its entities are queryable.
+        var chunk = new net.minecraft.world.level.ChunkPos(helper.absolutePos(new net.minecraft.core.BlockPos(2, 3, 2)));
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(helper.getLevel().areEntitiesLoaded(chunk.toLong()), "Sloop test chunk unavailable");
+            ShipyardCheck.run(helper, FakePlayerFactory.getMinecraft(helper.getLevel()), true,
+                (ship, player) -> ship.interact(player, InteractionHand.MAIN_HAND));
+        });
     }
 }

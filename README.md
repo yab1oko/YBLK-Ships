@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Minecraft Java 1.20.1 and 1.21.1</strong> · Forge, NeoForge &amp; Fabric · Client &amp; Server<br>
-  <a href="https://github.com/yab1oko/YBLK-Ships/releases/tag/v1.2"><strong>Download 1.2</strong></a> ·
+  <a href="https://github.com/yab1oko/YBLK-Ships/releases/tag/v1.4"><strong>Download 1.4</strong></a> ·
   <a href="README.ru.md">По-русски</a> ·
   <a href="https://discord.gg/tXMBWwSuRp">Discord</a>
 </p>
@@ -19,29 +19,37 @@
 
 ## Installation
 
-For Ships 1.2, use **Java 17** with Minecraft 1.20.1 (Forge or Fabric) or **Java 21** with Minecraft 1.21.1 (NeoForge or Fabric). Choose the file for your loader and install the same mod version in the `mods` folder on the client and server.
+[Changes in 1.4](CHANGELOG-1.4.md) · [Changes in 1.3](CHANGELOG-1.3.md)
+
+For Ships 1.4, use **Java 17** with Minecraft 1.20.1 (Forge or Fabric) or **Java 21** with Minecraft 1.21.1 (NeoForge or Fabric). Choose the file for your loader and install the same mod version in the `mods` folder on the client and server.
 
 | Minecraft / Loader | Download | Required mods |
 | --- | --- | --- |
-| 1.20.1 / Forge 47.1.3+ | [YBLK Ships 1.2 for Forge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-forge-1.20.1-1.2.jar) | None |
-| 1.20.1 / Fabric Loader 0.16.9+ | [YBLK Ships 1.2 for Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-fabric-1.20.1-1.2.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
-| 1.21.1 / NeoForge 21.1.268+ | [YBLK Ships 1.2 for NeoForge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-neoforge-1.21.1-1.2.jar) | None |
-| 1.21.1 / Fabric Loader 0.16.14+ | [YBLK Ships 1.2 for Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-fabric-1.21.1-1.2.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 1.20.1 / Forge 47.1.3+ | [YBLK Ships 1.4 for Forge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-forge-1.20.1-1.4.jar) | None |
+| 1.20.1 / Fabric Loader 0.16.9+ | [YBLK Ships 1.4 for Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-fabric-1.20.1-1.4.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 1.21.1 / NeoForge 21.1.268+ | [YBLK Ships 1.4 for NeoForge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-neoforge-1.21.1-1.4.jar) | None |
+| 1.21.1 / Fabric Loader 0.16.14+ | [YBLK Ships 1.4 for Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-fabric-1.21.1-1.4.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 
 ## From the shipyard to open water
 
+Craft the **Shipwright’s Handbook** with a book, a stick and blue dye in any order. Right-click in the air to open it. Choose a vessel to see its materials and building steps. Open **Name and colours** for name tags, hull paint and sail patterns.
+
 1. **Lay out the frame.** Leave room at the water’s edge. With [Just Enough Items](https://www.curseforge.com/minecraft/mc-mods/jei) installed, look up Shipwright’s Scaffolding and open **Shipyard**. Switch between the frame and fitting views to see where each piece goes.
-2. **Build in stages.** Use matching wood and follow the material prompts with the Shipwright’s Hammer. Fit the deck, rigging and equipment for your vessel.
+2. **Build in stages.** Right-click the frames with matching planks. Once the frame is ready, hold the Shipwright’s Hammer in your main hand and the requested material in your off hand. Right-click the hull to fit one item at a time.
 3. **Set sail.** Check the wind on the compass. At the helm, press **G** for the mainsail and **H** for the jib where fitted. Both keys can be rebound in Controls under YBLK Ships. Drop anchor to stay in place with the sails up.
 
 ![A brig frame on the slipway beside a completed brig](docs/images/03-yard.jpg)
+
+## Wake foam
+
+Open **Mods → YBLK Ships → Config** on Forge or NeoForge. On Fabric, open **Mod Menu**, select **YBLK Ships** and click the gear. You can also press **K** in game on any loader. Switch **Wake foam** off and click **Done** to keep only splashes. The setting is local to your client.
 
 ## Choose a vessel
 
 | | |
 | --- | --- |
-| ![Rowing Dinghy](docs/images/10-dinghy.jpg) | ![Fishing Launch](docs/images/08-fishing.jpg) |
-| **Rowing Dinghy** · Cross a river or explore the shallows under oar power. | **Fishing Launch** · Fit a barrel, tow the stern net and haul your catch into storage. |
+| ![Rowboat](docs/images/10-dinghy.jpg) | ![Fishing Launch](docs/images/08-fishing.jpg) |
+| **Rowboat** · Cross a river or explore the shallows under oar power. | **Fishing Launch** · Fit a barrel, tow the stern net and haul your catch into storage. |
 | ![Sailing Sloop](docs/images/05-sloop.jpg) | ![Drakkar](docs/images/04-drakkar.jpg) |
 | **Sailing Sloop** · Fly a flag and control the mainsail and jib independently. | **Drakkar** · Switch between sail and oars. Hang shields along the sides to strengthen the hull. |
 | ![Coaster](docs/images/06-coaster.jpg) | ![Brig](docs/images/02-fleet.jpg) |
@@ -60,7 +68,7 @@ For Ships 1.2, use **Java 17** with Minecraft 1.20.1 (Forge or Fabric) or **Java
 
 ### NPC captains
 
-With YBLK Ships 1.2 and YBLK NPC 1.1, hire a YBLK NPC follower with AI enabled. Untie a finished vessel, leave a seat free, bring the follower within sight and 12 blocks of the vessel, and take the helm. Press **V**, choose the follower and open **Ship**. You can board a passenger or give them a destination directly. Enter X and Z on any of the six vessels, or select the chart pin on a brig or coaster. The captain takes over and stops at the destination. Use **Stop** to hold position or **Take helm** to swap back.
+With YBLK Ships 1.4 and YBLK NPC 1.1, hire a YBLK NPC follower with AI enabled. Untie a finished vessel, leave a seat free, bring the follower within sight and 12 blocks of the vessel, and take the helm. Press **V**, choose the follower and open **Ship**. You can board a passenger or give them a destination directly. Enter X and Z on any of the six vessels, or select the chart pin on a brig or coaster. The captain takes over and stops at the destination. Use **Stop** to hold position or **Take helm** to swap back.
 
 Orders work within 64 blocks of your follower. The captain checks the water ahead and steers around small obstacles. Use intermediate destinations for larger islands. Sailing pauses outside simulated chunks. Raider vessels cannot be delegated.
 
@@ -70,7 +78,7 @@ Orders work within 64 blocks of your follower. The captain checks the water ahea
 2. Take the helm of your flagship. Press **V**, select a captain and choose **Gather all** for captains within 64 blocks, or add them individually. Each player can have one flagship and up to six escorts. Assigning a new flagship regroups nearby captains.
 3. Select **Wedge**, **Two columns**, **Line abreast** or **Single file**. Choose a spacing of 12–28 blocks. The longest hull sets the safe minimum. The crew, spacing, formation and pause setting are saved with the world.
 
-Captains follow the flagship’s wake. They form a single file where the water narrows and resume the chosen formation once the last escort clears the passage. Keep a moderate pace, especially with a dinghy in the group. You can pause, resume or disband from the flagship within 256 blocks of a loaded member. Leaving the helm puts escorts on standby. Ships outside simulation distance wait for their chunks to tick again.
+Captains follow the flagship’s wake. They form a single file where the water narrows and resume the chosen formation once the last escort clears the passage. Keep a moderate pace, especially with a rowboat in the group. You can pause, resume or disband from the flagship within 256 blocks of a loaded member. Leaving the helm puts escorts on standby. Ships outside simulation distance wait for their chunks to tick again.
 
 ### Shore orders
 
@@ -102,10 +110,10 @@ In **V → Ship**, choose **Follow me by water** for a single captain following 
 
 ### Optional integrations
 
-**JEI** shows shipyard plans. **Jade** adds compartment tooltips on Forge. **Aquaculture 2**, **Tide**, **Upgrade Aquatic** and **Hybrid Aquatic** add compatible catches where available for your loader. **Physics Mod** can move ships with its ocean waves.
+**JEI** shows shipyard plans. **Aquaculture 2**, **Tide**, **Upgrade Aquatic** and **Hybrid Aquatic** add compatible catches where available for your loader. **Physics Mod** can move ships with its ocean waves.
 
 ## Support and credits
 
 [Report a bug](https://github.com/yab1oko/YBLK-Ships/issues) with your loader, mod version and steps to reproduce it, or join [yab1oko mods on Discord](https://discord.gg/tXMBWwSuRp).
 
-[MIT license](common/src/main/resources/LICENSE.txt) · [Contributors and translators](common/src/main/resources/NOTICE.txt)
+[MIT license](common/src/main/resources/LICENSE.txt) · [Contributors](common/src/main/resources/NOTICE.txt)

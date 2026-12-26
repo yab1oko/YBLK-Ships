@@ -47,6 +47,24 @@ def check_resources(archive):
                 assert root + "textures/" + texture.split(":")[1] + ".png" in names, (name, texture)
 
 
+def check_deck_guns(archive):
+    """The hull and the separately mounted gun must never supply two barrels."""
+    root = "assets/yblk_ships/"
+    names = set(archive.namelist())
+    for hull in ("brig", "raider_brig", "coaster"):
+        meshes = json.loads(archive.read(root + "geometry/" + hull + ".json"))
+        assert not any(mesh["part"].startswith("gun") for mesh in meshes), hull
+    gun = json.loads(archive.read(root + "geometry/deck_rim.json"))
+    assert {mesh["part"] for mesh in gun} == {"base", "barrel"}
+    for mesh in gun:
+        assert mesh["texture"] == "yblk_ships:textures/entity/deck_rim.png"
+        assert mesh["vertices"] and len(mesh["vertices"]) % 20 == 0
+    for hull in ("brig", "raider_brig"):
+        assert root + f"textures/entity/watercraft/brig/{hull}/4.png" not in names
+    for view in ("icon", "held"):
+        assert root + "models/item/" + view + "/shipwright_book.json" in names
+
+
 def check_shipyard_items(archive):
     root = "assets/yblk_ships/"
 
@@ -87,6 +105,7 @@ def check_archive(loader):
         assert not any(Path(n).stem.split("$")[0] in paired for n in archive.namelist())
         check_resources(archive)
         check_shipyard_items(archive)
+        check_deck_guns(archive)
         check_fleet(archive)
         advancements = {Path(n).stem for n in archive.namelist()
                         if n.startswith("data/yblk_ships/advancements/") and n.count("/") == 3 and n.endswith(".json")}
@@ -145,12 +164,54 @@ def check_archive(loader):
             assert f"Implementation-Version: {VERSION}" in archive.read("META-INF/MANIFEST.MF").decode()
         languages = {Path(name).stem: json.loads(archive.read(name)) for name in archive.namelist()
                      if name.startswith("assets/yblk_ships/lang/") and name.endswith(".json")}
-        assert {"en_us", "ru_ru", "pl_pl", "cs_cz"} <= languages.keys()
+        assert languages.keys() == {"en_us", "ru_ru"}, languages.keys()
         for locale, strings in languages.items():
             for key, value in languages["en_us"].items():
                 assert strings.get(key, "").strip(), (locale, key)
                 assert placeholders(value) == placeholders(strings[key]), (locale, key)
         print(loader, VERSION, len(languages), "languages checked")
+
+
+def check_retired_content():
+    """Check all four packaged archives, including resources left by incremental builds."""
+    retired = re.compile(
+        r"unfinished_(?:rowboat|sloop)|/loot_tables?/(?:entities|structures)/(?:sloop(?:_hut)?|rowboat)/"
+        r"|/common/entity/vehicle(?:/|capability/|helper/)|/fabric/SailingShip(?:[$.])"
+        r"|/textures/entity/(?:cleat_knot|watercraft/fishing_launch/10)[.]png"
+        r"|/tags/entity_types?/(?:compartments|vehicle_helpers)[.]json"
+        r"|/tags/blocks?/plants_that_get_mowed[.]json"
+        r"|/tags/items?/(?:can_place_in_compartments|icebreaker_upgrades|shulker_boxes|crafting_tables)[.]json"
+        r"|testLegacyHulls|/YardVisit[.]class|/ExplosionAccessor[.]class|/YblkShipsBlockStateProperties[.]class"
+        r"|/recipes?/shipyard[.]json"
+    )
+    for version, loader in (("1.20.1", "forge"), ("1.20.1", "fabric"),
+                            ("1.21.1", "neoforge"), ("1.21.1", "fabric")):
+        base = ROOT if version == "1.20.1" else ROOT / "mc1211"
+        path = base / loader / "build/libs" / f"yblk_ships-{loader}-{version}-{VERSION}.jar"
+        with ZipFile(path) as archive:
+            names = set(archive.namelist())
+            assert {"NOTICE.txt", "LICENSE.txt"} <= names, path
+            assert not any("/gametest/" in name for name in names), path
+            for name in names:
+                if name.endswith((".class", ".json", ".toml")):
+                    assert not retired.search(archive.read(name).decode("utf-8", errors="ignore")), (path, name)
+                assert not retired.search(name), (path, name)
+            data = "data/yblk_ships/"
+            for folder in ("structure", "template_pool", "structure_set"):
+                prefix = data + f"worldgen/{folder}/"
+                registry = {name for name in names if name.startswith(prefix) and name.endswith(".json")}
+                assert registry == {prefix + "sunken_fleet.json"}, (path, registry)
+            folder = "structures" if version == "1.20.1" else "structure"
+            for ship in ("brig", "coaster", "dinghy", "drakkar", "launch", "sloop"):
+                archive.getinfo(data + f"{folder}/wreck/{ship}.nbt")
+            archive.getinfo("com/yab1oko/yblkships/shipyard/SloopBuild.class")
+            for name in names:
+                if name.endswith(".mixins.json"):
+                    config = json.loads(archive.read(name))
+                    for side in ("mixins", "client", "server"):
+                        for entry in config.get(side, []):
+                            archive.getinfo((config["package"] + "." + entry).replace(".", "/") + ".class")
+            print(path.name, "worldgen, shipyard and mixins checked")
 
 
 def check_directions():
@@ -166,5 +227,6 @@ def check_directions():
 
 if __name__ == "__main__":
     check_directions()
+    check_retired_content()
     for loader in ("fabric", "forge"):
         check_archive(loader)

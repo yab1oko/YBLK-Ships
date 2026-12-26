@@ -19,6 +19,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("yblk_ships")
 @PrefixGameTestTemplate(false)
 public final class ReleaseTests {
+    @GameTest(template="water_test", batch="deckCollision")
+    public static void deckCollision(GameTestHelper h) {
+        DeckCollisionCheck.run(h);
+    }
+
     @GameTest(template="water_test",batch="fieldCharge")
     public static void fieldCharge(GameTestHelper h) {
         var level=h.getLevel();
@@ -85,6 +90,11 @@ public final class ReleaseTests {
     @GameTest(template = "water_test", batch = "release_buildPermissions")
     public static void buildPermissions(GameTestHelper h) {
         ReleaseCheck.buildPermissions(h);
+    }
+
+    @GameTest(template = "water_test", batch = "release_plans")
+    public static void plans(GameTestHelper h) {
+        ReleaseCheck.plansAndSalvage(h);
     }
 
     @GameTest(template = "water_test", batch = "release_drops")

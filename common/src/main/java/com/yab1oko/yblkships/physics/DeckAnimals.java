@@ -27,6 +27,7 @@ public final class DeckAnimals {
         boolean boarding;
         Mob pursue;
         Vec3 returnTo;
+        DeckRoute route;
 
         Contact(Vec3 local,Vec3 world,float heading) {
             this.local=local;
@@ -239,30 +240,44 @@ public final class DeckAnimals {
         return mob.isAlive() && !mob.isPassenger() && !mob.isNoGravity() && !mob.isLeashed();
     }
 
-    private static boolean carry(Entity ship,HullCollision.Hull hull,Mob mob,Contact c) {
+    private boolean carry(Entity ship,HullCollision.Hull hull,Mob mob,Contact c) {
         // Only the mob's own step happened since the last contact. Never infer hull
         // motion from xo/yRotO: vanilla can already have reset them on this tick.
         Vec3 delta=mob.position().subtract(c.world);
         if (delta.lengthSqr()>4 || mob.distanceToSqr(ship)>Math.pow(hull.halfLength()+6,2)) return false;
-        // The normal navigator cannot find a block path on an entity. Approach
-        // in deck space, keeping the mob's own combat goal and hit cooldown.
-        if (c.returnTo != null && !mob.isNoAi() && delta.y <= .1) {
-            Vec3 destination = c.returnTo;
-            if (destination.z < -6 && c.local.z > -5.6)
-                destination = new Vec3(0,0,-5.7);
-            Vec3 home=destination.subtract(c.local).multiply(1,0,1);
-            Vec3 step=home.normalize().scale(Math.min(.13,home.length())).yRot(-c.heading*Mth.DEG_TO_RAD);
-            delta=new Vec3(step.x,delta.y,step.z);
-        } else if(c.pursue!=null && c.pursue.isAlive() && !mob.isNoAi() && delta.horizontalDistanceSqr()<.09 && delta.y<=.1) {
-            Vec3 toward=c.pursue.position().subtract(mob.position()).multiply(1,0,1);
-            double distance=toward.length();
-            if(distance>1.16) {
-                double speed=Math.min(.14,mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)*.48);
-                Vec3 step=toward.scale(Math.min(distance-1.16,speed)/distance);
-                delta=new Vec3(step.x,delta.y,step.z);
+        CabinWalls walls=CabinWalls.forShip(ship);
+        boolean open=ship instanceof Brig b && b.doorOpen() || ship instanceof Coaster co && co.doorOpen();
+        Vec3 move=delta.yRot(c.heading*Mth.DEG_TO_RAD);
+        boolean climbing=false;
+        if (!mob.isNoAi() && delta.y<=.1 && delta.horizontalDistanceSqr()<.09) {
+            Vec3 goal=c.returnTo;
+            var target=c.pursue!=null ? c.pursue : mob.getTarget();
+            boolean returning=goal!=null;
+            if (!returning && target!=null && target.isAlive()
+                    && (c.pursue!=null || !(mob instanceof net.minecraft.world.entity.monster.RangedAttackMob))) {
+                Contact other=contacts.get(target.getUUID());
+                if (other!=null) goal=other.local;
+                else if (target instanceof net.minecraft.server.level.ServerPlayer player && DeckWalking.attached(player,ship))
+                    goal=target.position().subtract(ship.position()).yRot(ship.getYRot()*Mth.DEG_TO_RAD);
             }
+            if (goal!=null) {
+                // Reach the outside of the quarterdeck before climbing vertically past the roof.
+                if (returning && goal.y==Brig.ROOF_HEIGHT && c.local.y<Brig.ROOF_HEIGHT) {
+                    goal=new Vec3(0,((Brig)ship).deckHeight(-5.65),-5.65);
+                    climbing=goal.subtract(c.local).horizontalDistanceSqr()<.025;
+                }
+                if (c.route==null) c.route=new DeckRoute();
+                double speed=returning?.13:Math.min(.14,mob.getAttributeValue(
+                    net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)*.48);
+                Vec3 step;
+                if (climbing) step=Vec3.ZERO;
+                else if (returning && goal.y==Brig.ROOF_HEIGHT && c.local.z > -6.1)
+                    step=goal.subtract(c.local).normalize().scale(speed);
+                else step=c.route.step(ship,mob,walls,open,c.local,goal,speed,returning?0:1.05);
+                move=new Vec3(step.x,move.y,step.z);
+            } else c.route=null;
         }
-        Vec3 p=c.local.add(delta.yRot(c.heading*Mth.DEG_TO_RAD));
+        Vec3 p=c.local.add(move);
         double margin=Math.min(.65,mob.getBbWidth()*.48);
         double length=hull.halfLength()*.82, width=hull.halfWidth()*.82;
         double z,x;
@@ -275,30 +290,35 @@ public final class DeckAnimals {
         } else z=Mth.clamp(p.z,-length+margin,length-margin);
         double limit=Math.max(.02,width-margin);
         x=Mth.clamp(p.x,-limit,limit);
-        Vec3 next=new Vec3(x,c.local.y,z);
+        Vec3 requested=new Vec3(x-c.local.x,move.y,z-c.local.z);
+        Vec3 allowed=walls==null ? requested : walls.walk(c.local,mob,requested,open);
+        boolean blocked=allowed.subtract(requested).horizontalDistanceSqr()>1e-12;
+        Vec3 next=c.local.add(allowed);
         double floor=DeckWalking.animalFloor(ship,next);
         if (!Double.isFinite(floor)) return false;
-        if (Math.abs(floor-DeckWalking.animalFloor(ship,c.local))>.6) {
+        boolean atHelm=c.returnTo!=null && c.returnTo.y==Brig.ROOF_HEIGHT && c.local.y>=Brig.ROOF_HEIGHT;
+        if (!atHelm && Math.abs(floor-DeckWalking.animalFloor(ship,c.local))>.6
+                || walls!=null && floor>next.y && walls.rise(next,mob,floor-next.y,open)<floor-next.y-1e-7) {
             next=c.local;
             floor=DeckWalking.animalFloor(ship,next);
+            if (!Double.isFinite(floor)) return false;
+            blocked=true;
         }
-        double lift=p.y-floor;
-        if (c.returnTo != null && c.returnTo.y == Brig.ROOF_HEIGHT && z < -5.6) {
-            // Climb to the helm over the final two blocks of the approach.
-            double climb=Mth.clamp((-z-5.6)/1.9,0,1);
-            floor=Mth.lerp(climb, ((Brig)ship).deckHeight(-5.6), c.returnTo.y);
-            lift=0;
+        if (climbing || atHelm && next.z > -6.1) {
+            floor=Math.min(Brig.ROOF_HEIGHT,c.local.y+.14);
         }
+        double lift=next.y-floor;
         if (lift>2.4 || lift< -1.6) return false;
         boolean grounded=lift<=.1 && mob.getDeltaMovement().y<=.08;
-        next=new Vec3(next.x,grounded?floor:Math.max(floor,p.y),next.z);
+        next=new Vec3(next.x,grounded?floor:Math.max(floor,next.y),next.z);
         Vec3 feet=ship.position().add(next.yRot(-ship.getYRot()*Mth.DEG_TO_RAD));
         var box=mob.getBoundingBox().move(feet.subtract(mob.position()));
         if (ship.level().getBlockCollisions(mob,box).iterator().hasNext()) return false;
         mob.setPos(feet);
+        if (allowed.y < requested.y) mob.setDeltaMovement(mob.getDeltaMovement().multiply(1,0,1));
         if (grounded) {
             // Do not perpetuate a shove or an AI path into the gunwale.
-            boolean edge = Math.abs(x-p.x) + Math.abs(z-p.z) > .001;
+            boolean edge = blocked || Math.abs(x-p.x) + Math.abs(z-p.z) > .001;
             if (edge) mob.getNavigation().stop();
             double drag = edge ? 0 : 1;
             mob.setDeltaMovement(mob.getDeltaMovement().multiply(drag,0,drag));

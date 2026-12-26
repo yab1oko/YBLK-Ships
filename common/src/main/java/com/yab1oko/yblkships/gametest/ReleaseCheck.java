@@ -1,5 +1,6 @@
 package com.yab1oko.yblkships.gametest;
 
+import com.yab1oko.yblkships.shipyard.PlanBook;
 import com.yab1oko.yblkships.drakkar.FishingLaunch;
 import com.yab1oko.yblkships.drakkar.WreckChest;
 import com.yab1oko.yblkships.drakkar.ShipBay;
@@ -8,6 +9,7 @@ import com.yab1oko.yblkships.shipyard.BuildCosts;
 import com.yab1oko.yblkships.shipyard.ShipAssembly;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -73,6 +75,156 @@ public final class ReleaseCheck {
         h.succeed();
     }
 
+    public static void plansAndSalvage(GameTestHelper h) {
+        var sea=h.getLevel();
+        var boat=craft(h,"rowing_dinghy");
+        var center=boat.blockPosition();
+        var builder=h.makeMockSurvivalPlayer();
+        builder.setPos(boat.position());
+        builder.setItemInHand(HAND,new ItemStack(BuiltInRegistries.ITEM.get(
+            net.minecraft.resources.ResourceLocation.tryParse("yblk_ships:shipwright_book"))));
+        var origin=new net.minecraft.world.phys.BlockHitResult(boat.position(),net.minecraft.core.Direction.UP,center.below(),false);
+        builder.getItemInHand(HAND).getItem().useOn(new net.minecraft.world.item.context.UseOnContext(builder,HAND,origin));
+        h.assertTrue(PlanBook.pin(builder,16,center.east(12))==1,"Cannot pin from shore");
+        var pinned=PlanBook.guide(builder);
+        h.assertTrue(PlanBook.pin(builder,16,center.east(25))==0
+            && PlanBook.pin(builder,24,center)==0 && PlanBook.guide(builder)==pinned,"Invalid move changed plan");
+        h.assertTrue(PlanBook.select(builder,-1)==1 && PlanBook.guide(builder)==null,"Clear failed");
+        for(int page=0;page<24;page++) {
+            h.assertTrue(com.yab1oko.yblkships.shipyard.PlanBook.select(builder,page)==1,"Could not pin page");
+            var guide=com.yab1oko.yblkships.shipyard.PlanBook.layout(center,page);
+            var plan=com.yab1oko.yblkships.shipyard.ShipyardPlan.GUIDES.get(page/4);
+            h.assertTrue(guide.cells().size()==plan.pieces().size(),"Lost plan cells "+page);
+            for(var entry:guide.cells().entrySet()) {
+                var state=entry.getValue();
+                if (entry.getKey().getY()!=center.getY()) continue;
+                boolean side=state.hasProperty(com.yab1oko.yblkships.common.block.AngledBoatFrameBlock.FACING);
+                var frame=com.yab1oko.yblkships.common.block.FrameBlocks.get("watercraft_frame_"+(side?"angled":"flat")).defaultBlockState();
+                var pos=entry.getKey();
+                var hit=new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                    net.minecraft.core.Direction.UP,pos,false);
+                var ctx=new net.minecraft.world.item.context.BlockPlaceContext(builder,HAND,new ItemStack(frame.getBlock()),hit);
+                frame=frame.getBlock().getStateForPlacement(ctx);
+                h.assertTrue(frame!=null,"Rejected valid frame");
+                sea.setBlockAndUpdate(entry.getKey(),frame);
+            }
+            for(var entry:guide.cells().entrySet()) if(entry.getKey().getY()==center.getY()
+                    && entry.getValue().hasProperty(com.yab1oko.yblkships.common.block.AngledBoatFrameBlock.FACING))
+                h.assertTrue(com.yab1oko.yblkships.common.block.FrameTimber.joins(sea.getBlockState(entry.getKey()),entry.getValue()),
+                    "Corner moved on page "+page+" at "+entry.getKey().subtract(center));
+            for(var pos:guide.cells().keySet()) sea.setBlockAndUpdate(pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }
+        // The hull is on a block boundary, with a solid wall in the adjacent column.
+        for(int i=1;i<=7;i++) sea.setBlockAndUpdate(center.west().below(i),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        for (String name : new String[]{"brig","drakkar","launch","dinghy","coaster","sloop"}) {
+            var template=sea.getStructureManager().get(net.minecraft.resources.ResourceLocation.tryParse("yblk_ships:wreck/"+name));
+            h.assertTrue(template.isPresent() && template.get().getSize().getZ()>=3,"Missing wreck "+name);
+            var nbt=template.orElseThrow().save(new net.minecraft.nbt.CompoundTag());
+            var marker=nbt.getList("entities",10).getCompound(0).getCompound("nbt");
+            int type=java.util.List.of("dinghy","sloop","drakkar","coaster","brig","launch").indexOf(name)+1;
+            h.assertTrue(marker.getBoolean("Natural") && marker.getInt("SunkenHull")==type
+                && "yblk_ships:wreck_chest".equals(marker.getString("id")),"Wrong sunken model "+name);
+            h.assertTrue(!nbt.getList("blocks",10).getCompound(0).getCompound("nbt").getString("LootTable").isEmpty(),
+                "Missing salvage chest "+name);
+        }
+        var registry=sea.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        h.assertTrue(registry.containsKey(net.minecraft.resources.ResourceLocation.tryParse("yblk_ships:sunken_fleet")),"Missing worldgen");
+        sea.setBlockAndUpdate(center.below(8),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        for(int i=1;i<=7;i++) sea.setBlockAndUpdate(center.below(i),net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        var cargo=new net.minecraft.world.SimpleContainer(27);
+        cargo.setItem(0,new ItemStack(Items.DIAMOND,7));
+        WreckChest.scatter(boat);
+        WreckChest.scatter(boat);
+        h.assertTrue(sea.getEntitiesOfClass(WreckChest.class,boat.getBoundingBox().inflate(10),WreckChest::debris).size()==1,
+            "Repeated ship removal spawned a duplicate debris field");
+        h.assertTrue(WreckChest.salvage(boat,new ItemStack(Items.CHEST),cargo),"Salvage rejected");
+        var area=boat.getBoundingBox().inflate(10);
+        for(var e:sea.getEntitiesOfClass(WreckChest.class,area,WreckChest::debris)) e.tick();
+        int total=0,under=0;
+        for(var e:sea.getEntitiesOfClass(WreckChest.class,area)) {
+            var tag=e.saveWithoutId(new CompoundTag());
+            e.load(tag);
+            var items=tag.getCompound("Cargo").getList("Items",10);
+            if(items.isEmpty()) continue;
+            int count=ItemStack.of(items.getCompound(0)).getCount();
+            total+=count;
+            if(e.hull()>0) {
+                under+=count;
+                var stale=tag.copy();
+                stale.putLong("Expires",sea.getGameTime());
+                e.load(stale); e.tick();
+                var secured=e.saveWithoutId(new CompoundTag());
+                h.assertTrue(e.hull()==0 && secured.getBoolean("Secured") && e.isPickable()
+                    && items.equals(secured.getCompound("Cargo").getList("Items",10)), "Expired hull lost its cargo");
+                e.load(tag);
+                for(int i=0;i<100;i++) e.tick();
+                h.assertTrue(e.getY()<center.getY()-5 && e.getY()>center.getY()-8,"Seabed missed "+e.getY()+" center "+center.getY()+" target "+tag.getDouble("Seabed"));
+            }
+        }
+        h.assertTrue(total==7 && under==4,"Loot split "+under+"/"+total);
+        // The hull stays while the loot chest exists, then retires without changing the seabed.
+        var marker=(WreckChest)BuiltInRegistries.ENTITY_TYPE.get(WreckChest.ID).create(sea);
+        var natural=marker.saveWithoutId(new CompoundTag());
+        natural.putBoolean("Natural",true);natural.putInt("SunkenHull",1);
+        marker.load(natural);
+        marker.moveTo(center.getX()+.5,center.getY(),center.getZ()+.5);
+        sea.setBlockAndUpdate(center,net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+        marker.tick();
+        h.assertTrue(!marker.isPickable()&&!marker.retiring(),"Generated chest blocked or retired early");
+        sea.removeBlock(center,false);
+        for(int i=0;i<20;i++){marker.tickCount++;marker.tick();}
+        h.assertTrue(marker.retiring(),"Orphaned natural wreck");
+        marker.discard();
+        // The built-in hold and net bag previously bypassed the station recovery path.
+        for(String id:new String[]{"brig","fishing_launch"}){
+            for(var chest:sea.getEntitiesOfClass(WreckChest.class,area))chest.discard();
+            var ship=craft(h,id);
+            ship.setPos(center.getX()+.5,center.getY()-1,center.getZ()+.5);
+            var state=ship.saveWithoutId(new CompoundTag());
+            CompoundTag sample=(CompoundTag)new ItemStack(Items.EMERALD,9).save(new CompoundTag());
+            var storage=new CompoundTag();
+            if(id.equals("brig")){
+                var equipment=new net.minecraft.world.item.Item[]{Items.CHEST,Items.FURNACE,Items.BARREL,Items.CHEST,Items.BREWING_STAND};
+                for(int i=0;i<equipment.length;i++) {
+                    state.put("DeckFitting"+i,new ItemStack(equipment[i]).save(new CompoundTag()));
+                    if(i==1||i==4)continue;
+                    var bin=new CompoundTag();
+                    var stack=(CompoundTag)new ItemStack(Items.DIAMOND,i+2).save(new CompoundTag());
+                    stack.putByte("Slot",(byte)0);
+                    var list=new net.minecraft.nbt.ListTag();list.add(stack);bin.put("Items",list);
+                    state.put("DeckHold"+i,bin);
+                }
+                var slots=new net.minecraft.nbt.ListTag();
+                sample.putByte("Slot",(byte)4);
+                slots.add(sample);storage.put("Items",slots);state.put("BrigCargo",storage);
+            }else{
+                storage.put("Fish0",sample);state.put("NetBag",storage);
+            }
+            ship.load(state);
+            sea.addFreshEntity(ship);
+            ship.hurt(sea.damageSources().generic(), 100000F);
+            h.assertTrue(ship.isRemoved(), id+" survived lethal damage");
+            h.assertTrue(sea.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area,
+                e -> e.getItem().getItem() instanceof net.minecraft.world.item.BoatItem).isEmpty(),
+                id+" dropped a vanilla boat");
+            int diamonds=0,stations=0;
+            int retained=0;
+            for(var chest:sea.getEntitiesOfClass(WreckChest.class,area,e -> e.isAlive()&&!e.debris())) {
+                stations++;
+                var entries=chest.saveWithoutId(new CompoundTag()).getCompound("Cargo").getList("Items",10);
+                for(int slot=0;slot<entries.size();slot++){
+                    var stack=ItemStack.of(entries.getCompound(slot));
+                    if(stack.is(Items.DIAMOND))diamonds+=stack.getCount();
+                    if(stack.is(Items.EMERALD))retained+=stack.getCount();
+                }
+            }
+            if(id.equals("brig"))h.assertTrue(diamonds==11 && stations==6,"Cargo changed: "+diamonds+" in "+stations+" bays");
+            h.assertTrue(retained==9 && sea.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area,
+                e -> e.getItem().is(Items.EMERALD)).isEmpty(),id+" spilled or duplicated its cargo: "+retained);
+        }
+        h.succeed();
+    }
+
     public static void drops(GameTestHelper h) {
         var sea = h.getLevel();
         var rule = sea.getGameRules().getRule(GameRules.RULE_DOENTITYDROPS);
@@ -115,7 +267,25 @@ public final class ReleaseCheck {
             savedChest.putLong("Expires", sea.getGameTime());
             chest.load(savedChest);
             chest.tick();
-            h.assertTrue(chest.isRemoved(), "Salvage never expired");
+            chest.load(chest.saveWithoutId(new CompoundTag()));
+            for(int t=0;t<220;t++)chest.tick();
+            var safe=chest.saveWithoutId(new CompoundTag());
+            h.assertTrue(!chest.retiring() && chest.isPickable() && safe.getBoolean("Secured")
+                && safe.getCompound("Cargo").getList("Items",10).equals(items), "Expired cargo changed on reload");
+            h.assertTrue(sea.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,chest.getBoundingBox().inflate(3),
+                e -> e.getItem().is(Items.DIAMOND)).isEmpty(),"Timed out cargo spilled");
+            safe.remove("Cargo");
+            safe.putBoolean("Searched",true);
+            chest.load(safe);
+            for (int t=0;t<199;t++) chest.tick();
+            h.assertTrue(!chest.retiring(),"Grace period skipped");
+            chest.tick();
+            h.assertTrue(chest.retiring()&&!chest.isPickable(),"Empty chest did not retire");
+            var retirement=chest.saveWithoutId(new CompoundTag());
+            retirement.putInt("BurialTicks",100);
+            chest.load(retirement);
+            chest.tick();
+            h.assertTrue(chest.isRemoved(),"Salvage never expired");
             sea.addFreshEntity(boat);
             player.setPos(boat.position());
             player.setItemInHand(HAND, new ItemStack(Items.CHEST));
@@ -198,12 +368,25 @@ public final class ReleaseCheck {
         survivalWoods(h);
         var player = h.makeMockSurvivalPlayer();
         int price = BuildCosts.count(h.getLevel(), 36);
-        if (!Boolean.getBoolean("yblkships.testLegacyHulls")) {
-            h.assertTrue(!Boolean.getBoolean("yblkships.testCustomCosts") || price == 3, "Custom helm recipe absent");
-            for (String type : new String[]{"rowboat/oak", "sloop/oak"}) {
-                h.assertTrue(!BuiltInRegistries.ENTITY_TYPE.containsKey(new ResourceLocation("yblk_ships", type)), "Legacy registration " + type);
+        h.assertTrue(!Boolean.getBoolean("yblkships.testCustomCosts") || price == 3, "Custom helm recipe absent");
+        var access = h.getLevel().registryAccess();
+        for (var registry : java.util.List.of(
+                access.registryOrThrow(Registries.STRUCTURE),
+                access.registryOrThrow(Registries.STRUCTURE_SET),
+                access.registryOrThrow(Registries.TEMPLATE_POOL))) {
+            var paths = registry.keySet().stream().filter(key -> key.getNamespace().equals("yblk_ships"))
+                    .map(ResourceLocation::getPath).toList();
+            h.assertTrue(paths.contains("sunken_fleet"), "Missing shipwrecks in " + registry.key());
+            h.assertTrue(paths.stream().noneMatch(path -> path.startsWith("unfinished_")),
+                    "Abandoned shipyard still generated in " + registry.key());
+        }
+        for (var key : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+            if (key.getNamespace().equals("yblk_ships")) {
+                h.assertTrue(!key.getPath().matches("(rowboat/|sloop/|compartment_|vehicle_).*"),
+                        "Retired ship component registered " + key);
             }
         }
+
         for (String id : new String[]{"coaster", "brig"}) {
             var ship = craft(h, id);
             var assembly = ((ShipAssembly.Hull)ship).assembly();

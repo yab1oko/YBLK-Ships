@@ -501,10 +501,6 @@ public final class Coaster extends WoodenShip implements SidePassenger, ShipAsse
             for (int slot = 0; slot < this.cargo.length; slot++) {
                 if (!salvageStation(20 + slot, fitting(slot), cargo[slot])) this.spill(slot);
             }
-
-            if (!this.bed().isEmpty()) {
-                this.spawnAtLocation(this.bed().copy());
-            }
         }
 
         super.remove(reason);

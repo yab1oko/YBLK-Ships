@@ -13,9 +13,7 @@ import com.yab1oko.yblkships.client.HelmInstruments;
 import com.yab1oko.yblkships.client.ShipyardOverlay;
 import com.yab1oko.yblkships.client.SloopBuildRenderer;
 import com.yab1oko.yblkships.drakkar.CabinEntrance;
-import com.yab1oko.yblkships.drakkar.Drakkar;
 import com.yab1oko.yblkships.drakkar.WoodenShip;
-import com.yab1oko.yblkships.fabric.client.ShipClientOptions;
 import com.yab1oko.yblkships.physics.DimensionWind;
 import com.yab1oko.yblkships.physics.HullCollision;
 import com.yab1oko.yblkships.physics.WindField;
@@ -32,7 +30,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
@@ -43,17 +40,16 @@ public final class ShipRendering implements ClientModInitializer {
     private int deckId = -1;
     private com.yab1oko.yblkships.physics.DeckWalking.Contact contact;
     private int sentDeckKeys = -1;
-    private SailingShip previous;
-    private int previousKeys;
 
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(context ->
+            context.addModels(net.minecraft.resources.ResourceLocation.tryParse("yblk_ships:item/icon/shipwright_book")));
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
             (stack, index) -> index == 0 ? 0xFFFFEAD5 : index == 1 ? 0xFFEBCC9F : -1, FabricShips.oar());
         net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance()
             .register(ShotEffects.BURST, sprites -> new com.yab1oko.yblkships.client.ImpactBurst.Provider(sprites));
         net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry.getInstance()
             .register(ShotEffects.SHOT_SMOKE, sprites -> new com.yab1oko.yblkships.client.ShotSmoke(sprites));
-        ShipClientOptions.load();
         net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(com.yab1oko.yblkships.client.ShipSettings.KEY);
         net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(com.yab1oko.yblkships.client.SailKeys.MAIN);
         net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(com.yab1oko.yblkships.client.SailKeys.JIB);
@@ -70,6 +66,8 @@ public final class ShipRendering implements ClientModInitializer {
         Gunnery.bind((ship, slot, action, elevation, traverse, powder) -> {
             ClientPlayNetworking.send(new ShipPayload<>(ShipPayload.GUN_AIM,new ShipPayload.Aim(ship,slot,action,elevation,traverse,powder)));
         });
+        // A water surface writes depth. Draw the submerged frame before translucent blocks.
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> com.yab1oko.yblkships.client.PlanScreen.project(context.matrixStack()));
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> com.yab1oko.yblkships.client.SeaView.foam(context.matrixStack(), context.tickCounter().getGameTimeDeltaPartialTick(false)));
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> Gunnery.render(context.matrixStack(), context.tickCounter().getGameTimeDeltaPartialTick(false)));
         ClientPlayNetworking.registerGlobalReceiver(ShipPayload.WIND,(msg,ctx)->{
@@ -94,14 +92,8 @@ public final class ShipRendering implements ClientModInitializer {
                                 com.yab1oko.yblkships.client.ShipHint.draw(gui, slot.hintIcon(mc.player));
                             }
 
-                            if (!mc.player.isSpectator() && mc.options.getCameraType().isFirstPerson() && mc.hitResult instanceof FittingHit hit) {
-                                int icon = hit.icon(mc.player);
-                                com.yab1oko.yblkships.client.ShipHint.draw(gui, icon);
-                            }
-
                             Entity vessel = mc.player.getVehicle();
-                            if (vessel instanceof SailingShip s && s.pilot() == mc.player
-                                || vessel instanceof com.yab1oko.yblkships.rowboat.YblkRowboat craft && craft.getControllingPassenger() == mc.player
+                            if (vessel instanceof com.yab1oko.yblkships.rowboat.YblkRowboat craft && craft.getControllingPassenger() == mc.player
                                 || vessel instanceof WoodenShip b && b.getControllingPassenger() == mc.player) {
                                 HelmInstruments.draw(mc, gui, vessel, partial.getGameTimeDeltaPartialTick(false));
                             }
@@ -191,25 +183,5 @@ public final class ShipRendering implements ClientModInitializer {
         EntityRendererRegistry.register(FabricShips.fishingLaunch, FishingLaunchRenderer::new);
         EntityRendererRegistry.register(FabricShips.drakkar, DrakkarRenderer::new);
         FabricShips.SLOOP_BUILDS.values().forEach(type -> EntityRendererRegistry.register(type, SloopBuildRenderer::new));
-        FabricShips.TYPES.forEach((name, type) -> EntityRendererRegistry.register(type, NoopRenderer::new));
-        ClientTickEvents.END_CLIENT_TICK
-            .register(
-                (EndTick)client -> {
-                    if (client.player != null && client.player.getVehicle() instanceof SailingShip ship && ship.pilot() == client.player) {
-                        Options keys = client.options;
-                        int state = (keys.keyUp.isDown() ? 1 : 0)
-                            | (keys.keyDown.isDown() ? 2 : 0)
-                            | (keys.keyLeft.isDown() ? 4 : 0)
-                            | (keys.keyRight.isDown() ? 8 : 0);
-                        if (this.previous != ship || state != this.previousKeys) {
-                            ClientPlayNetworking.send(new ShipPayload<>(ShipPayload.INPUT,new ShipPayload.Keys(ship.getId(),state)));
-                            this.previous = ship;
-                            this.previousKeys = state;
-                        }
-                    } else {
-                        this.previous = null;
-                    }
-                }
-            );
     }
 }

@@ -1,4 +1,8 @@
 {
+  "ship.break": {
+    "subtitle": "subtitles.yblk_ships.break",
+    "sounds": ["yblk_ships:ship/break"]
+  },
   "ship.hammer": {
     "subtitle": "subtitles.yblk_ships.hammer",
     "sounds": ["yblk_ships:ship/hammer1", "yblk_ships:ship/hammer2", "yblk_ships:ship/hammer3"]

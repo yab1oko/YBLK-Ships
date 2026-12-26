@@ -26,7 +26,7 @@ public final class HempLine {
     static VertexConsumer material(MultiBufferSource buffers, ResourceLocation texture,
                                    com.yab1oko.yblkships.util.VanillaWood wood) {
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
-        if (!texture.equals(HEMP) && !texture.getPath().endsWith("/fishing_launch/10.png")) return out;
+        if (!texture.equals(HEMP)) return out;
         int rgb = tint(wood);
         return rgb == 0xFFFFFF ? out : new DyedLine(out,rgb);
     }

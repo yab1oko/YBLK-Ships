@@ -611,8 +611,9 @@ public final class FishingLaunch extends WoodenShip implements com.yab1oko.yblks
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && !this.isRemoved() && !this.level().isClientSide
             && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            Containers.dropContents(level(), this, netBag);
-            if (!this.fitting().isEmpty()) {
+            WreckChest.salvageHold(this, netBag);
+            if (this.fitting().isEmpty()) WreckChest.salvageHold(this, fish);
+            else {
                 if (!salvageStation(0, fitting(), fish)) {
                     Containers.dropContents(this.level(), this, this.fish);
                     this.dropStation(0, this.fitting());

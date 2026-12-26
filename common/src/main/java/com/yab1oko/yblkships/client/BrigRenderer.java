@@ -233,8 +233,10 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
         float age = ViewOptions.sails ? b.tickCount + tick : 0;
         boolean distant = b.assembly().ready() && ShipVertices.distant(b);
         float deployment = b.sailDeployment(tick);
-        float drive = b.windSheet(tick) * 4F + deployment * 540F;
-        float sheet = Mth.sin(b.windSheet(tick) * Mth.DEG_TO_RAD);
+        float jibDeployment = b.jibDeployment(tick);
+        float sheetAngle = b.windSheet(tick);
+        float drive = sheetAngle * 4F + deployment * 540F;
+        float sheet = Mth.sin(sheetAngle * Mth.DEG_TO_RAD);
         var lower = com.yab1oko.yblkships.drakkar.SailDesign.read(b,1);
         var upperCanvas = com.yab1oko.yblkships.drakkar.SailDesign.read(b,2);
         var bow = com.yab1oko.yblkships.drakkar.SailDesign.read(b,3);
@@ -245,142 +247,135 @@ public final class BrigRenderer extends EntityRenderer<Brig> {
             if (distant && ShipVertices.fineDetail(m.part())) continue;
             if (b.assembly().stage() == 0 == m.part().equals("yard_frame") && m.buildStep() <= b.assembly().stage()) {
                 ResourceLocation tex = ShipWood.select(batch.texture(), b.wood());
-                if (!m.part().startsWith("gun")) {
-                    if (!b.raider()) {
-                        tex = switch (m.stage()) {
-                            case 17, 18, 19, 20 -> this.material(b.wood().getSerializedName() + "/" + m.stage());
-                            default -> tex;
-                            case 7 -> this.material("paint/" + SeaView.accent(b).getName());
-                        };
-                    }
+                if (!b.raider() && m.stage()==7)
+                    tex=this.material("paint/" + SeaView.accent(b).getName());
 
-                    pose.pushPose();
+                pose.pushPose();
 
-                    if (m.part().equals("trim_gear")) {
-                        float[] center = m.pivot();
-                        pose.translate(0, center[1], center[2]);
-                        pose.mulPose(Axis.XP.rotationDegrees(drive));
-                        pose.translate(0, -center[1], -center[2]);
-                    }
-                    float payout = m.part().equals("trim_line") ? drive / 2880F : 0;
-                    boolean fore = m.part().startsWith("fore_");
-                    boolean square = fore || m.part().startsWith("main_");
-                    if (square) {
-                        float pivot = fore ? 58.0F : -45.0F;
-                        pose.translate(0.0F, 0.0F, pivot);
-                        pose.mulPose(Axis.YP.rotationDegrees(11.5F + Mth.clamp(b.windSheet(tick), -40.0F, 40.0F)));
-                        pose.translate(0.0F, 0.0F, -pivot);
-                    }
+                if (m.part().equals("trim_gear")) {
+                    float[] center = m.pivot();
+                    pose.translate(0, center[1], center[2]);
+                    pose.mulPose(Axis.XP.rotationDegrees(drive));
+                    pose.translate(0, -center[1], -center[2]);
+                }
+                float payout = m.part().equals("trim_line") ? drive / 2880F : 0;
+                boolean fore = m.part().startsWith("fore_");
+                boolean square = fore || m.part().startsWith("main_");
+                if (square) {
+                    float pivot = fore ? 58.0F : -45.0F;
+                    pose.translate(0.0F, 0.0F, pivot);
+                    pose.mulPose(Axis.YP.rotationDegrees(11.5F + Mth.clamp(sheetAngle, -40.0F, 40.0F)));
+                    pose.translate(0.0F, 0.0F, -pivot);
+                }
 
-                    if (m.part().equals("door")) {
-                        pose.translate(29.12, 0.0, -100.5);
-                        pose.mulPose(Axis.YP.rotationDegrees(90.0F * b.doorAngle(tick)));
-                        pose.translate(-29.12, 0.0, 100.5);
+                if (m.part().equals("door")) {
+                    pose.translate(29.12, 0.0, -100.5);
+                    pose.mulPose(Axis.YP.rotationDegrees(90.0F * b.doorAngle(tick)));
+                    pose.translate(-29.12, 0.0, 100.5);
+                }
+                SailFabric.Panel pattern = null;
+                var design = m.part().equals("jib") ? bow : m.part().endsWith("_top_cloth") ? upperCanvas : lower;
+                if (b.raider() && batch.furled()!=null) {
+                    // Same woven canvas and panel projection as a player-made sail.
+                    design = switch (m.part()) {
+                        case "main_top_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(15,0,11);
+                        case "main_cloth","fore_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(14,0,0);
+                        default -> new com.yab1oko.yblkships.drakkar.SailDesign(0,15,0);
+                    };
+                }
+                if (batch.furled()!=null) {
+                    if (!b.raider() && design.motif()==0 && design.base()==b.sail().getId()) {
+                        design=new com.yab1oko.yblkships.drakkar.SailDesign(SeaView.preview(b,b.sail().getId(),true),0,0);
                     }
-                    SailFabric.Panel pattern = null;
-                    var design = m.part().equals("jib") ? bow : m.part().endsWith("_top_cloth") ? upperCanvas : lower;
-                    if (b.raider() && batch.furled()!=null) {
-                        // Same woven canvas and panel projection as a player-made sail.
-                        design = switch (m.part()) {
-                            case "main_top_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(15,0,11);
-                            case "main_cloth","fore_cloth" -> new com.yab1oko.yblkships.drakkar.SailDesign(14,0,0);
-                            default -> new com.yab1oko.yblkships.drakkar.SailDesign(0,15,0);
-                        };
-                    }
-                    if (batch.furled()!=null) {
-                        if (!b.raider() && design.motif()==0 && design.base()==b.sail().getId()) {
-                            design=new com.yab1oko.yblkships.drakkar.SailDesign(SeaView.preview(b,b.sail().getId(),true),0,0);
-                        }
-                        pattern = panels.computeIfAbsent(batch, key -> SailFabric.Panel.of(key.mesh().vertices(), key.mesh().part().equals("jib")));
-                        tex = SailFabric.brig(design,pattern);
-                    }
-                    VertexConsumer out = HempLine.material(buffers, tex, b.wood());
-                    float shade = m.part().equals("hold") ? 180F / 255F : 1F;
-                    float deployed = m.part().equals("jib") ? b.jibDeployment(tick) : b.sailDeployment(tick);
+                    pattern = panels.computeIfAbsent(batch, key -> SailFabric.Panel.of(key.mesh().vertices(), key.mesh().part().equals("jib")));
+                    tex = SailFabric.brig(design,pattern);
+                }
+                VertexConsumer out = HempLine.material(buffers, tex, b.wood());
+                float shade = m.part().equals("hold") ? 180F / 255F : 1F;
+                float deployed = m.part().equals("jib") ? jibDeployment : deployment;
 
-                    float[] vx = m.vertices();
-                    if (batch.furled() == null) {
-                        // Paint uses a 256px sheet. The bare strake behind a livery uses 16px planks.
-                        float uvScale = m.stage() == 7 && tex.equals(ShipWood.planks(b.wood())) ? 16F : 1F;
-                        ShipVertices.rigid(out, pose.last(), batch, payout, shade, light,
-                            b.isInWater() && m.part().equals("fixed") ? 1F : Float.NEGATIVE_INFINITY, uvScale);
-                    } else {
-                        float[] n = batch.normals();
-                        for (int i = 0; i < vx.length; i += 5) {
-                            int j = i / 20 * 3;
-                            float travel = billow(batch, i, deployed, age, pressure);
-                            float lean = square ? 0F : (vx[i+1] - batch.furled()[i+1]) * .35F * deployed * sheet;
-                            ShipVertices.emit(out, pose.last(),
-                                batch.sailVertex(i, deployed) + lean + .6F * travel,
-                                batch.sailVertex(i + 1, deployed) + .2F * travel,
-                                batch.sailVertex(i + 2, deployed) + travel,
-                                pattern == null ? vx[i+3] : pattern.u(vx[i],vx[i+2]),
-                                pattern == null ? vx[i+4] + payout : pattern.v(vx[i+1]), n[j], n[j+1], n[j+2], shade, light);
-                        }
-                    }
-
-                    if (m.part().equals("helm")) {
-                        float turn = b.wheelTurn(tick);
-                        drawWheel(b.wood(), m.pivot(), Mth.clamp(turn * 18.0F, -65.0F, 65.0F), pose, buffers, light);
-                    }
-
-                    if (m.part().equals("fixed") && (m.stage() == 0 || m.stage() == 1 || m.stage() == 7 || m.stage() >= 12 && m.stage() <= 15)) {
-                        HullLiveryRenderer.draw(SeaView.preview(b,b.livery(),false), batch, 10.0F, 10, pose, buffers, light);
-                    }
-
-                    if (m.pattern() != null || m.part().equals("fixed")) {
-                        HullCracks.draw(b, batch, pose, buffers, light);
-                    }
-
-                    pose.popPose();
-                    if (!Gunnery.scoped(b) && m.part().equals("jib") && b.assembly().stage() >= 6) {
-                        int i = this.clews.computeIfAbsent(batch, cloth -> {
-                            float[] v = vx;
-                            int nearest = 0;
-
-                            for (int k = 5; k < v.length; k += 5) {
-                                if (v[k + 2] + v[k + 1] < v[nearest + 2] + v[nearest + 1]) {
-                                    nearest = k;
-                                }
-                            }
-
-                            return new int[]{nearest};
-                        })[0];
+                float[] vx = m.vertices();
+                if (batch.furled() == null) {
+                    // Paint uses a 256px sheet. The bare strake behind a livery uses 16px planks.
+                    float uvScale = m.stage() == 7 && tex.equals(ShipWood.planks(b.wood())) ? 16F : 1F;
+                    ShipVertices.rigid(out, pose.last(), batch, payout, shade, light,
+                        b.isInWater() && m.part().equals("fixed") ? 1F : Float.NEGATIVE_INFINITY, uvScale);
+                } else {
+                    float[] n = batch.normals();
+                    for (int i = 0; i < vx.length; i += 5) {
+                        int j = i / 20 * 3;
                         float travel = billow(batch, i, deployed, age, pressure);
-                        float lean = (vx[i + 1] - batch.furled()[i + 1]) * 0.35F * deployed * sheet;
-                        Vector3f end = new Vector3f(
-                            batch.sailVertex(i, deployed) + lean + 0.6F * travel,
-                            batch.sailVertex(i + 1, deployed) + 0.2F * travel,
-                            batch.sailVertex(i + 2, deployed) + travel
-                        );
-
-                        for (int sign : new int[]{-1, 1}) {
-                            CoasterRenderer.sheet(b.wood(),pose, buffers, light, end, sign * 48.25F, 39.4F, 57.5F, pressure, age);
-                        }
+                        float lean = square ? 0F : (vx[i+1] - batch.furled()[i+1]) * .35F * deployed * sheet;
+                        ShipVertices.emit(out, pose.last(),
+                            batch.sailVertex(i, deployed) + lean + .6F * travel,
+                            batch.sailVertex(i + 1, deployed) + .2F * travel,
+                            batch.sailVertex(i + 2, deployed) + travel,
+                            pattern == null ? vx[i+3] : pattern.u(vx[i],vx[i+2]),
+                            pattern == null ? vx[i+4] + payout : pattern.v(vx[i+1]), n[j], n[j+1], n[j+2], shade, light);
                     }
+                }
 
-                    if (!Gunnery.scoped(b) && square && m.part().endsWith("_cloth") && b.assembly().stage() >= 6) {
-                        int[] ends = this.clews.computeIfAbsent(batch, BrigRenderer::clews);
-                        float pivot = fore ? 58.0F : -45.0F;
-                        float angle = (11.5F + Mth.clamp(b.windSheet(tick), -40.0F, 40.0F)) * (float) (Math.PI / 180.0);
-                        boolean upper = m.part().contains("_top");
+                if (m.part().equals("helm")) {
+                    float turn = b.wheelTurn(tick);
+                    drawWheel(b.wood(), m.pivot(), Mth.clamp(turn * 18.0F, -65.0F, 65.0F), pose, buffers, light);
+                }
 
-                        for (int s = 0; s < 2; s++) {
-                            int i = ends[s];
-                            int sign = s == 0 ? -1 : 1;
-                            float travel = billow(batch, i, deployed, age, pressure);
-                            Vector3f end = new Vector3f(
-                                    batch.sailVertex(i, deployed) + 0.6F * travel,
-                                    batch.sailVertex(i + 1, deployed) + 0.2F * travel,
-                                    batch.sailVertex(i + 2, deployed) + travel - pivot
-                                )
-                                .rotateY(angle);
-                            end.z += pivot;
-                            Vector3f lead = upper
-                                ? new Vector3f(sign * (fore ? 65 : 70) * 1.12F, fore ? 103.0F : 123.0F, sign * 13).rotateY(angle).add(0.0F, 0.0F, pivot)
-                                : new Vector3f(sign * (fore ? 50.5F : 49.25F), fore ? 39.15F : 40.2F, fore ? 35.0F : -75.0F);
-                            CoasterRenderer.sheet(b.wood(),pose, buffers, light, end, lead.x, lead.y, lead.z, pressure, age);
+                if (m.part().equals("fixed") && (m.stage() == 0 || m.stage() == 1 || m.stage() == 7 || m.stage() >= 12 && m.stage() <= 15)) {
+                    HullLiveryRenderer.draw(SeaView.preview(b,b.livery(),false), batch, 10.0F, 10, pose, buffers, light);
+                }
+
+                if (m.pattern() != null || m.part().equals("fixed")) {
+                    HullCracks.draw(b, batch, pose, buffers, light);
+                }
+
+                pose.popPose();
+                if (!Gunnery.scoped(b) && m.part().equals("jib") && b.assembly().stage() >= 6) {
+                    int i = this.clews.computeIfAbsent(batch, cloth -> {
+                        float[] v = vx;
+                        int nearest = 0;
+
+                        for (int k = 5; k < v.length; k += 5) {
+                            if (v[k + 2] + v[k + 1] < v[nearest + 2] + v[nearest + 1]) {
+                                nearest = k;
+                            }
                         }
+
+                        return new int[]{nearest};
+                    })[0];
+                    float travel = billow(batch, i, deployed, age, pressure);
+                    float lean = (vx[i + 1] - batch.furled()[i + 1]) * 0.35F * deployed * sheet;
+                    Vector3f end = new Vector3f(
+                        batch.sailVertex(i, deployed) + lean + 0.6F * travel,
+                        batch.sailVertex(i + 1, deployed) + 0.2F * travel,
+                        batch.sailVertex(i + 2, deployed) + travel
+                    );
+
+                    for (int sign : new int[]{-1, 1}) {
+                        CoasterRenderer.sheet(b.wood(),pose, buffers, light, end, sign * 48.25F, 39.4F, 57.5F, pressure, age);
+                    }
+                }
+
+                if (!Gunnery.scoped(b) && square && m.part().endsWith("_cloth") && b.assembly().stage() >= 6) {
+                    int[] ends = this.clews.computeIfAbsent(batch, BrigRenderer::clews);
+                    float pivot = fore ? 58.0F : -45.0F;
+                    float angle = (11.5F + Mth.clamp(sheetAngle, -40.0F, 40.0F)) * (float) (Math.PI / 180.0);
+                    boolean upper = m.part().contains("_top");
+
+                    for (int s = 0; s < 2; s++) {
+                        int i = ends[s];
+                        int sign = s == 0 ? -1 : 1;
+                        float travel = billow(batch, i, deployed, age, pressure);
+                        Vector3f end = new Vector3f(
+                                batch.sailVertex(i, deployed) + 0.6F * travel,
+                                batch.sailVertex(i + 1, deployed) + 0.2F * travel,
+                                batch.sailVertex(i + 2, deployed) + travel - pivot
+                            )
+                            .rotateY(angle);
+                        end.z += pivot;
+                        Vector3f lead = upper
+                            ? new Vector3f(sign * (fore ? 65 : 70) * 1.12F, fore ? 103.0F : 123.0F, sign * 13).rotateY(angle).add(0.0F, 0.0F, pivot)
+                            : new Vector3f(sign * (fore ? 50.5F : 49.25F), fore ? 39.15F : 40.2F, fore ? 35.0F : -75.0F);
+                        CoasterRenderer.sheet(b.wood(),pose, buffers, light, end, lead.x, lead.y, lead.z, pressure, age);
                     }
                 }
             }

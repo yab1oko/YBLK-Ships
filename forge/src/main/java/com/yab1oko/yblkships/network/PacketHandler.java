@@ -57,36 +57,8 @@ public final class PacketHandler {
             .decoder(GunAim::new)
             .consumerMainThread((aim, context) -> aim.apply(((Context)context.get()).getSender()))
             .add();
-        CHANNEL.messageBuilder(ServerboundCompartmentInputPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(ServerboundCompartmentInputPacket::encoder)
-            .decoder(ServerboundCompartmentInputPacket::new)
-            .consumerMainThread(ServerboundCompartmentInputPacket::handle)
-            .add();
-        CHANNEL.messageBuilder(ServerBoundPickCompartmentPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(ServerBoundPickCompartmentPacket::encoder)
-            .decoder(ServerBoundPickCompartmentPacket::new)
-            .consumerMainThread(ServerBoundPickCompartmentPacket::handle)
-            .add();
-        CHANNEL.messageBuilder(ClientBoundCleatLinkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder(ClientBoundCleatLinkPacket::encoder)
-            .decoder(ClientBoundCleatLinkPacket::new)
-            .consumerMainThread((clientBoundCleatLinkPacket, contextSupplier) -> clientBoundCleatLinkPacket.handle())
-            .add();
-        CHANNEL.messageBuilder(ServerBoundFlagVehicleForUpdatePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(ServerBoundFlagVehicleForUpdatePacket::encoder)
-            .decoder(ServerBoundFlagVehicleForUpdatePacket::new)
-            .consumerMainThread(ServerBoundFlagVehicleForUpdatePacket::handle)
-            .add();
-        CHANNEL.messageBuilder(ClientboundJukeboxStartMusicPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder(ClientboundJukeboxStartMusicPacket::encoder)
-            .decoder(ClientboundJukeboxStartMusicPacket::new)
-            .consumerMainThread((clientboundJukeboxStartMusicPacket, contextSupplier) -> clientboundJukeboxStartMusicPacket.handle())
-            .add();
-        CHANNEL.messageBuilder(ClientboundJukeboxStopMusicPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder(ClientboundJukeboxStopMusicPacket::encoder)
-            .decoder(ClientboundJukeboxStopMusicPacket::new)
-            .consumerMainThread((clientboundJukeboxStopMusicPacket, contextSupplier) -> clientboundJukeboxStopMusicPacket.handle())
-            .add();
+        // IDs 5 through 10 belonged to retired helper entities. Keep chart and sail packets stable.
+        id = 11;
         CHANNEL.messageBuilder(ChartCourse.class, id++, NetworkDirection.PLAY_TO_SERVER)
             .encoder(ChartCourse::write).decoder(ChartCourse::new)
             .consumerMainThread((msg, context) -> msg.apply(context.get().getSender()))

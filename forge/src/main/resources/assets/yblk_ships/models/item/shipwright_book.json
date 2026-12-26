@@ -1,0 +1,18 @@
+{
+  "parent": "forge:item/default",
+  "base": {
+    "parent": "yblk_ships:item/held/shipwright_book"
+  },
+  "loader": "forge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "yblk_ships:item/icon/shipwright_book"
+    },
+    "ground": {
+      "parent": "yblk_ships:item/icon/shipwright_book"
+    },
+    "gui": {
+      "parent": "yblk_ships:item/icon/shipwright_book"
+    }
+  }
+}

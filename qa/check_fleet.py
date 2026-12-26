@@ -39,7 +39,77 @@ def check_strakes(meshes):
             assert len(pair) == 2 and pair[0] == pair[1], (edge, pair)
 
 
+def check_cabin_ladder(name, meshes):
+    """Keep both rails clear of the cabin pane and in front of the roof trim."""
+    back = -44 if name == "coaster" else -96
+    floor = 14 if name == "coaster" else 20
+    rails, panes, rungs = [], [], []
+    for mesh in meshes:
+        v = mesh["vertices"]
+        for i in range(0, len(v), 20):
+            q = v[i:i + 20]
+            xs, ys, zs = q[::5], q[1::5], q[2::5]
+            if mesh["part"] == "clear_pane" and max(xs) < 0 and min(zs) > back - 5:
+                panes.append(min(xs))
+            # Every face of the ladder belongs to the cabin, including the lowest rungs.
+            if (mesh["part"] == "fixed" and mesh["texture"].endswith("/stripped_oak_log.png")
+                    and -30 <= min(xs) <= max(xs) <= -19 and back <= min(zs) <= max(zs) <= back + 2
+                    and floor <= min(ys) <= max(ys) <= floor + 50):
+                assert mesh["buildStep"] == 2, (name, "ladder before cabin", q)
+                if min(xs) == -28 and max(xs) == -21 and min(zs) == max(zs) == back + 2:
+                    rungs.append((min(ys), max(ys)))
+            if (mesh["part"] == "fixed" and min(ys) == floor and max(ys) == floor + 50
+                    and min(zs) == max(zs) == back + 2 and max(xs) < 0):
+                rails.append((min(xs), max(xs)))
+    assert sorted(rungs) == [(y, y+2) for y in range(floor+3, floor+50, 5)], (name, rungs)
+    assert sorted(rails) == [(-30, -28), (-21, -19)], (name, rails)
+    assert panes and min(panes) - max(x for _, x in rails) >= 4, (name, panes)
+
+
+def check_coaster_platform(meshes):
+    """The deck, steps and both returns precede the cabin door frame."""
+    boards, treads, posts = [], set(), set()
+    transom = set()
+    for mesh in meshes:
+        v = mesh["vertices"]
+        for i in range(0, len(v), 20):
+            q = v[i:i+20]
+            (x0, x1), (y0, y1), (z0, z1) = [
+                (min(q[k::5]), max(q[k::5])) for k in range(3)]
+            if (mesh["part"] == "fixed" and mesh.get("buildStep") == 1
+                    and z1 <= -83 and y1 == 32):
+                transom.add((x0, x1, y0, z0, z1))
+            if mesh["part"] == "cabin_floor":
+                assert mesh["buildStep"] == 1 and y0 == y1 == 22
+                assert len(set(zip(q[::5], q[2::5]))) == 4
+                boards.append((x0, x1, z0, z1))
+            if mesh["part"] == "joinery" and y0 == y1 and y0 in (16, 19, 22):
+                assert mesh["buildStep"] == 1
+                treads.add((y0, x0, x1, z0, z1))
+            if (mesh["part"] == "cabin_trim" and 3 <= x0 <= x1 <= 25
+                    and -50 <= z0 <= z1 <= -45 and y0 < 22 and y1 > 59):
+                assert mesh["buildStep"] == 2, "Door frame must arrive with the cabin"
+                posts.add(round((x0+x1)/2))
+    assert {4, 24} <= posts
+    # The deck can be watertight even when the back of the rail is open.
+    # Follow the full inside face to its cap, including the two corner returns.
+    assert {(-34, 34, 20, -88, -88), (-44, 44, 32, -92, -88),
+            (-34, -34, 20, -88, -83), (34, 34, 20, -88, -83),
+            (-44, -34, 32, -88, -83), (34, 44, 32, -88, -83)} <= transom
+    assert treads == {(y, a, b, near, far) for a, b in ((2, 16), (16, 26))
+                      for y, near, far in ((16, -38, -34), (19, -42, -38), (22, -45, -42))}
+    for z in range(-89, -45):
+        width = 35 if z < -83 else 41 if z < -55 else 38
+        edges = sorted((a, b) for a, b, c, d in boards if c <= z + .5 < d)
+        right = -width
+        for a, b in edges:
+            assert a == right and a < b, ("Gap or overlap in coaster deck", z, a, b)
+            right = b
+        assert right == width, ("Coaster deck edge", z, right)
+
+
 def check_coaster(meshes):
+    check_coaster_platform(meshes)
     rails = set()
     for mesh in meshes:
         v = mesh["vertices"]
@@ -98,6 +168,8 @@ def check_fleet(archive):
         model = ROOT + f"geometry/{name}.json"
         assert archive.read(model) == (source / model).read_bytes(), model
         meshes = json.loads(archive.read(model))
+        if name in ("brig", "raider_brig", "coaster"):
+            check_cabin_ladder(name, meshes)
         if name in ("brig", "raider_brig"):
             # Compare the exposed stem, support and bowsprit independently of batching.
             bow = []

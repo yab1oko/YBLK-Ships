@@ -119,7 +119,7 @@ public final class DinghyRenderer extends EntityRenderer<YblkRowboat> {
                 }
             }
         } catch (IOException var16) {
-            throw new IllegalStateException("Cannot load rowing dinghy", var16);
+            throw new IllegalStateException("Cannot load rowboat", var16);
         }
     }
 

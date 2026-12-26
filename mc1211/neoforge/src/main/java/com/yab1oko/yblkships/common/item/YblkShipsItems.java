@@ -13,6 +13,7 @@ public final class YblkShipsItems {
     public static final java.util.function.Supplier<Item> CANNONBALL;
     public static final java.util.function.Supplier<Item> CANNON;
     public static final java.util.function.Supplier<Item> SHIPWRIGHT_HAMMER;
+    public static final java.util.function.Supplier<Item> SHIPWRIGHT_BOOK;
     public static final java.util.function.Supplier<Item> SHIP_WHEEL;
     public static final java.util.function.Supplier<Item> OAR;
     public static final java.util.function.Supplier<Item> ANCHOR;
@@ -23,6 +24,7 @@ public final class YblkShipsItems {
         CANNONBALL = ITEMS.register("cannonball", () -> new Item(new Properties().stacksTo(16)));
         CANNON = ITEMS.register("cannon", () -> new CannonItem(new Properties().stacksTo(1)));
         SHIPWRIGHT_HAMMER = ITEMS.register("shipwright_hammer", () -> new Item(new Properties().stacksTo(1)));
+        SHIPWRIGHT_BOOK = ITEMS.register("shipwright_book", com.yab1oko.yblkships.shipyard.PlanBook::new);
         SHIP_WHEEL = ITEMS.register("ship_wheel", () -> new Item(new Properties().stacksTo(1)));
         OAR = ITEMS.register("oar", () -> new Item(new Properties().stacksTo(1)));
         ANCHOR = ITEMS.register("anchor", () -> new Item(new Properties().stacksTo(1)));

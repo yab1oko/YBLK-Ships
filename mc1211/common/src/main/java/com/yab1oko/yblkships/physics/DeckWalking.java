@@ -33,10 +33,22 @@ public final class DeckWalking {
         this.sync = sync;
     }
 
+    /** Implemented on the server connection. Only the teleport that landed on this deck
+     * may follow the ship while its acknowledgement is in flight. */
+    public interface BoardingTeleport {
+        Vec3 yblkShips$carryLanding(Vec3 previous, Vec3 current);
+    }
+
     public static boolean attached(ServerPlayer player) {
         WeakReference<DeckWalking> ref = carriers.get(player);
         DeckWalking controller = ref == null ? null : ref.get();
         return controller != null && controller.carries(player);
+    }
+
+    static boolean attached(ServerPlayer player, Entity vessel) {
+        var ref=carriers.get(player);
+        var deck=ref==null ? null : ref.get();
+        return deck!=null && deck.ship==vessel && deck.carries(player);
     }
 
     public boolean carries(ServerPlayer player) {
@@ -119,6 +131,8 @@ public final class DeckWalking {
                     floor = this.ship.getY() + basex + local.y;
                 }
 
+                if (!(ship instanceof Brig || ship instanceof Coaster)
+                        && !CabinWalls.supported(((HullCollision.Vessel)ship).hull(), local, p.getBbWidth() / 2)) continue;
                 if (unsupported(this.ship,local,floor-this.ship.getY())) continue;
                 double height = p.getY() - floor;
                 if (!(height > 0.2)
@@ -126,7 +140,9 @@ public final class DeckWalking {
                     && (!(height < -0.16) || p.yo >= floor - 0.3 || p.yo >= floor - 0.15 + p.getDeltaMovement().y && p.getDeltaMovement().y < -0.35)
                     && !(Math.abs(local.x) > ((HullCollision.Vessel)this.ship).hull().halfWidth())
                     && !(Math.abs(local.z) > ((HullCollision.Vessel)this.ship).hull().halfLength())) {
-                    this.walkers.put(p.getUUID(), new DeckWalking.Contact(local));
+                    var contact = new Contact(local);
+                    contact.landing = p.position();
+                    this.walkers.put(p.getUUID(), contact);
                     carriers.put(p, new WeakReference<>(this));
                     this.sync.send(p, this.ship, local, 0);
                 }
@@ -153,7 +169,7 @@ public final class DeckWalking {
             return b.onDeck(local)?b.deckHeight(local.z):Double.NaN;
         }
         if (ship instanceof Coaster c) {
-            if (local.y>4.4 && local.z < -2.7 && c.onWalkableDeck(local)) return 4.925;
+            if (local.y>4.4 && c.onCabinRoof(local)) return 4.925;
             return c.onWalkableDeck(local)?c.floorHeight(local.z):Double.NaN;
         }
         var hull=((HullCollision.Vessel)ship).hull();
@@ -205,6 +221,11 @@ public final class DeckWalking {
                 && !p.getAbilities().flying
                 && !(p.distanceToSqr(this.ship) > this.reachSquared())
                 && step(p, this.ship, contact)) {
+                // Vanilla reapplies the pending world position on confirmation. Advance
+                // that target only after a supported step, never after leaving the deck.
+                if (contact.landing != null && player.connection instanceof BoardingTeleport connection) {
+                    contact.landing = connection.yblkShips$carryLanding(contact.landing, player.position());
+                }
                 boolean moving = contact.keys != 0 || contact.lift > 0;
                 if (moving != contact.moving || this.ship.tickCount % (moving ? 3 : 10) == 0) {
                     contact.moving = moving;
@@ -262,6 +283,7 @@ public final class DeckWalking {
                     contact.vertical = 0.42;
                 }
                 contact.held = jumping;
+                double previousLift = contact.lift;
                 contact.lift = Math.max(0, contact.lift + contact.vertical);
                 contact.vertical = contact.lift == 0 ? 0 : (contact.vertical - 0.08) * 0.98;
                 {
@@ -273,24 +295,29 @@ public final class DeckWalking {
                     }
 
                     Vec3 delta = new Vec3(x, 0.0, z).normalize().scale(speed).yRot((float)Math.toRadians(ship.getYRot() - player.getYRot()));
-                    if (ship instanceof Coaster coasterx) {
-                        Vec3 feet = contact.local.add(0.0, coasterx.floorHeight(contact.local.z), 0.0);
-                        delta = CabinWalls.clipCoasterMasts(feet, player, delta);
-                    } else if (ship instanceof Brig brigx) {
-                        delta = CabinWalls.clipBrigMasts(contact.local.add(0.0, brigx.deckHeight(contact.local.z), 0.0), player, delta);
-                    }
-
                     if (player.level().isClientSide) {
                         Vec3 adjustment = contact.correction.scale(.18);
                         contact.correction = contact.correction.subtract(adjustment);
                         delta = delta.add(adjustment);
                     }
+                    CabinWalls walls = CabinWalls.forShip(ship);
+                    boolean open = ship instanceof Brig b && b.doorOpen() || ship instanceof Coaster c && c.doorOpen();
+                    if (walls != null && (delta.lengthSqr() > 0 || contact.lift != previousLift)) {
+                        Vec3 start = contact.local.add(0, deckFloor + previousLift, 0);
+                        Vec3 sweep = walls.walk(start, player, delta.add(0, contact.lift - previousLift, 0), open);
+                        if (sweep.y < contact.lift - previousLift) {
+                            contact.lift = Math.max(0, previousLift + sweep.y);
+                            contact.vertical = 0;
+                        }
+                        delta = new Vec3(sweep.x, 0, sweep.z);
+                    }
                     Vec3 local = contact.local.add(delta);
                     HullCollision.Hull hull = ((HullCollision.Vessel)ship).hull();
                     // Leave the moving coordinate system before walk() clamps to the rail.
-                    boolean overEdge = ship instanceof Brig b ? !b.onDeck(local)
-                        : ship instanceof Coaster co ? !co.onWalkableDeck(local)
-                        : Math.abs(local.x) > hull.halfWidth() || Math.abs(local.z) > hull.halfLength();
+                    boolean roofLevel = contact.local.y > 1;
+                    boolean overEdge = ship instanceof Brig b ? !(roofLevel ? b.onCabinRoof(local) : b.onDeck(local))
+                        : ship instanceof Coaster co ? !(roofLevel ? co.onCabinRoof(local) : co.onWalkableDeck(local))
+                        : !CabinWalls.supported(hull, local, player.getBbWidth() / 2);
                     if (overEdge && contact.lift >= 0.72 && !player.isCrouching()
                         && !(ship instanceof Brig && local.z < -6.15 && contact.local.y < 1)
                         && !(ship instanceof Coaster && local.z < -2.65 && contact.local.y < 1)) {
@@ -305,13 +332,14 @@ public final class DeckWalking {
                             return false;
                         }
                     }
-                    if ((Math.abs(local.x) > hull.halfWidth() || Math.abs(local.z) > hull.halfLength())
+                    if (overEdge
                         && !(ship instanceof Brig)
                         && !(ship instanceof Coaster)) {
                         if (hull.equals(HullCollision.Hull.ROWBOAT) && !player.isCrouching()) {
                             local = new Vec3(
                                 Mth.clamp(local.x, -hull.halfWidth(), hull.halfWidth()), local.y, Mth.clamp(local.z, -hull.halfLength(), hull.halfLength())
                             );
+                            if (!CabinWalls.supported(hull, local, player.getBbWidth() / 2)) local = contact.local;
                         } else {
                             if (!(ship instanceof Drakkar)) {
                                 return false;
@@ -341,8 +369,8 @@ public final class DeckWalking {
 
                         local = coasterx.walk(contact.local, delta);
                         boolean roof = contact.local.y > 1.0;
-                        if (roof && delta.z > 0.0 && local.z > -2.75 && Math.abs(local.x + 1.3125) < 0.42) {
-                            Vec3 rung = new Vec3(-1.3125, 4.834999952316284, -2.37).yRot((float)(-Math.toRadians(ship.getYRot()))).add(ship.position());
+                        if (roof && delta.z > 0.0 && local.z > -2.75 && Math.abs(local.x + 1.53125) < 0.42) {
+                            Vec3 rung = new Vec3(-1.53125, 4.834999952316284, -2.37).yRot((float)(-Math.toRadians(ship.getYRot()))).add(ship.position());
                             player.setPos(rung);
                             player.setOnGround(false);
                             player.setDeltaMovement(ship.getDeltaMovement().x, -0.12, ship.getDeltaMovement().z);
@@ -386,8 +414,20 @@ public final class DeckWalking {
                         floor = ship.getY() + base + local.y;
                     }
 
+                    if (walls != null && !roofLevel && floor > ship.getY() + deckFloor + 1e-6) {
+                        double rise = floor - ship.getY() - deckFloor;
+                        double allowed = walls.rise(local.add(0, deckFloor + contact.lift, 0), player, rise, open);
+                        if (allowed < rise) {
+                            contact.lift = Math.max(0, contact.lift - (rise - allowed));
+                            contact.vertical = Math.min(0, contact.vertical);
+                        }
+                    }
                     if (player.level().isClientSide) {
                         float stride = (float)Math.min(.34, local.subtract(contact.local).horizontalDistance());
+                        // Vanilla sees world motion before this controller moves the player.
+                        // Use the accepted step, so turns, blocked input and jumping in place stay still.
+                        float pace = contact.lift == 0 && stride >= .02F ? Math.min(1F, stride * 4F) : 0F;
+                        player.walkAnimation.update(pace, .48F);
                         player.walkDist = player.walkDistO + stride * .6F;
                         float targetBob = contact.lift == 0 ? Math.min(.085F, stride * .4F) : 0F;
                         player.bob = Mth.lerp(.32F, player.oBob, targetBob);
@@ -411,6 +451,7 @@ public final class DeckWalking {
 
     public static final class Contact {
         Vec3 local;
+        private Vec3 landing;
         public int keys;
         private Vec3 correction = Vec3.ZERO;
         private double lift, vertical;

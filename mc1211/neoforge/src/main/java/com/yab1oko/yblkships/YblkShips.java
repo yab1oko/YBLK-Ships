@@ -8,20 +8,14 @@ import com.yab1oko.yblkships.client.YblkShipsClientEvents;
 import com.yab1oko.yblkships.client.YblkShipsSounds;
 import com.yab1oko.yblkships.commands.CrewManifest;
 import com.yab1oko.yblkships.common.block.YblkShipsBlocks;
-import com.yab1oko.yblkships.common.block.FrameBlocks;
 import com.yab1oko.yblkships.common.entity.YblkShipsEntities;
 import com.yab1oko.yblkships.common.item.YblkShipsItems;
 import com.yab1oko.yblkships.common.item.YblkShipsTabs;
-import com.yab1oko.yblkships.events.config.YblkShipsConfig;
-import com.yab1oko.yblkships.network.YblkShipsEntityDataSerializers;
 import com.yab1oko.yblkships.network.PacketHandler;
 import com.yab1oko.yblkships.physics.SailingOptions;
 import com.yab1oko.yblkships.shipyard.BuildCosts;
 import com.yab1oko.yblkships.util.VanillaWood;
-import com.yab1oko.yblkships.wind.OverworldWindModel;
-import com.yab1oko.yblkships.wind.WindModels;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -47,6 +41,7 @@ public class YblkShips {
             event.register(Registries.MENU,SailMenu.ID,()->SailMenu.type=net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(SailMenu::new));
             event.register(Registries.SOUND_EVENT, ShotEffects.REPORT_ID, () -> ShotEffects.REPORT);
             event.register(Registries.SOUND_EVENT, ShotEffects.HAMMER_ID, () -> ShotEffects.HAMMER);
+            event.register(Registries.SOUND_EVENT, ShotEffects.BREAK_ID, () -> ShotEffects.BREAK);
             event.register(Registries.PARTICLE_TYPE, ShotEffects.BURST_ID, () -> ShotEffects.BURST);
             event.register(Registries.PARTICLE_TYPE, ShotEffects.SMOKE_ID, () -> ShotEffects.SHOT_SMOKE);
             event.register(Registries.RECIPE_TYPE, BuildCosts.TYPE_ID, () -> BuildCosts.TYPE);
@@ -56,20 +51,8 @@ public class YblkShips {
         YblkShipsItems.ITEMS.register(eventBus);
         YblkShipsBlocks.BLOCKS.register(eventBus);
         YblkShipsEntities.ENTITY_TYPES.register(eventBus);
-        YblkShipsEntityDataSerializers.ENTITY_DATA_SERIALIZERS.register(eventBus);
         YblkShipsSounds.SOUNDS.register(eventBus);
-        eventBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) -> {
-            var inventory=net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.ENTITY_AUTOMATION;
-            event.registerEntity(inventory,YblkShipsEntities.BARREL_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.CHEST_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.SHULKER_BOX_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.FURNACE_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.BLAST_FURNACE_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.SMOKER_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-            event.registerEntity(inventory,YblkShipsEntities.BREWING_STAND_COMPARTMENT_ENTITY.get(),(station,side)->station.automation(side));
-        });
         eventBus.addListener(this::setup);
-        YblkShipsConfig.init();
         PacketHandler.init(eventBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             YblkShipsClientEvents.init(eventBus);
@@ -77,9 +60,6 @@ public class YblkShips {
     }
 
     private void setup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> {
-            VanillaWood.registerFrames();
-            WindModels.register(Level.OVERWORLD, OverworldWindModel::new);
-        });
+        event.enqueueWork(VanillaWood::registerFrames);
     }
 }

@@ -506,6 +506,7 @@ public class Drakkar extends WoodenShip implements HullGrowth.Owner, ShipHardwar
                     if (!this.level().isClientSide && hand == InteractionHand.MAIN_HAND) {
                         int count = (Integer)this.entityData.get(COUNT);
                         held = ShipAssembly.buildingStack(player, hand, this.material(), this.stage() == 3 && count == 0);
+                        if (held.isEmpty()) return ShipAssembly.missingTools(player);
                         boolean valid = this.stage() == 3 ? SailWool.accepts(held.getItem(), this.material(), count == 0) : held.is(this.material());
                         if (valid) {
                             if (this.stage() == 3 && count == 0) {

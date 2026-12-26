@@ -4,6 +4,7 @@ import com.yab1oko.yblkships.physics.DeckWalking;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,11 +14,23 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({ServerGamePacketListenerImpl.class})
-abstract class DeckMovement {
+abstract class DeckMovement implements DeckWalking.BoardingTeleport {
     @Shadow
     public ServerPlayer field_14140;
     @Shadow
     private boolean field_14131;
+
+    @Shadow
+    private Vec3 field_14119;
+
+    @Override
+    public Vec3 yblkShips$carryLanding(Vec3 previous, Vec3 current) {
+        // A missing or replaced target ends tracking. Leave vanilla's teleport ID,
+        // timeout and acknowledgement checks intact.
+        if (field_14119 == null || !field_14119.equals(previous)) return null;
+        field_14119 = current;
+        return current;
+    }
 
     @Inject(
         method = {"tick"},

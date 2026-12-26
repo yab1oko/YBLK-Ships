@@ -23,12 +23,14 @@ final class DebrisDrift {
         }
     }
 
+    static double spread(double age) { return 1 - .22 * Math.exp(-age / 8); }
+
     void update(WreckChest field, double age) {
         if (lastTick == field.tickCount) return;
         lastTick = field.tickCount;
         var actors = field.level().getEntities(field, field.getBoundingBox().inflate(18, 1, 18),
             WreckChest::displacesWater);
-        double spread = 1 - .7 * Math.exp(-age / 14);
+        double spread = spread(age);
         for (int i = 0; i < pieces.length; i++) {
             Fragment piece = pieces[i];
             piece.prevX = piece.x;

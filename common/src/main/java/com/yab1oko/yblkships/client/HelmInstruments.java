@@ -24,7 +24,10 @@ public final class HelmInstruments {
         }
         g.pose().pushPose();
         float scale = Math.min(ViewOptions.scale, g.guiWidth()/205F);
-        g.pose().translate(Math.min(ViewOptions.x,g.guiWidth()-205*scale),Math.min(Math.max(5*scale,ViewOptions.y),g.guiHeight()-88*scale),0);
+        float roomX=Math.max(0,g.guiWidth()-205*scale), roomY=Math.max(5*scale,g.guiHeight()-88*scale);
+        float x=Math.min(ViewOptions.x,roomX), y=Math.min(ViewOptions.y,roomY);
+        g.pose().translate((ViewOptions.corner&1)==0?x:roomX-x,
+            Math.max(5*scale,(ViewOptions.corner&2)==0?y:roomY-y),0);
         g.pose().scale(scale,scale,1);
         g.setColor(1,1,1,ViewOptions.opacity);
         WindField wind = DimensionWind.sample(ship.level(), ship.blockPosition());
@@ -33,29 +36,42 @@ public final class HelmInstruments {
         // meteorological source is already in compass degrees after wrapping.
         float heading = yaw + 180F;
         String[] points = net.minecraft.client.resources.language.I18n.get("hud.yblk_ships.points").split("\\|");
-        String source = direction(points, wind.yaw());
+        String source = points.length==16 ? points[Math.round(wind.yaw()/22.5F)&15] : "";
         String course = direction(points, heading);
         String from = net.minecraft.client.resources.language.I18n.get("hud.yblk_ships.from");
         String bow = net.minecraft.client.resources.language.I18n.get("hud.yblk_ships.heading");
         var font = mc.font;
-        int col=72+Math.max(font.width(label(20)),Math.max(font.width(bow),font.width(from)));
-        int end=col+font.width(" \u00b7 360\u00b0")+9;
-        for(String point:points) end=Math.max(end,col+font.width(point+" \u00b7 360\u00b0")+9);
-        frame(g, end, 50);
-        g.fill(64,4,end-4,46,0xFFF1D8A5);
-        for(int dy:new int[]{17,31}) g.fill(67,dy,end-7,dy+1,0xFFC79E64);
-        dial(g,mc,heading,wind.yaw(),points);
-        if (ViewOptions.wind) {
-            g.drawString(font,from,68,7,0xFF932D16,false);
-            g.drawString(font,source,col,7,0xFF932D16,false);
+        int col=72+Math.max(ViewOptions.speed?font.width(label(20)):0,
+            Math.max(font.width(bow),ViewOptions.wind?font.width(from):0));
+        int end=col+font.width("99.9 "+label(21))+10;
+        for(String point:points) end=Math.max(end,col+font.width(point)+34);
+        int h=22+(ViewOptions.speed?14:0)+(ViewOptions.wind?14:0);
+        int y0=25-h/2;
+        g.pose().pushPose();
+        g.pose().translate(0,y0,0);
+        frame(g,end,h);
+        g.fill(64,4,end-4,h-4,0xFFF1D8A5);
+        for(int dy=17;dy<h-5;dy+=14)g.fill(67,dy,end-7,dy+1,0xFFC79E64);
+        int row=7;
+        if(ViewOptions.wind) {
+            g.drawString(font,from,68,row,0xff863c24,false);
+            g.drawString(font,wind.speed()<.015F?"–":source,col,row,0xff863c24,false);
+            int bars=wind.speed()<.015F?0:Mth.clamp((int)Math.ceil(wind.speed()*3.2F),1,4);
+            for(int i=0;i<4;i++) {
+                int left=end-26+5*i;
+                g.fill(left,row+5-i*2,left+3,row+8,i<bars?0xffab4822:0xffceb078);
+            }
+            row+=14;
         }
-        g.drawString(font,bow,68,21,0xFF14506A,false);
-        g.drawString(font,course,col,21,0xFF14506A,false);
-        if (ViewOptions.speed) {
-            double speed = Math.hypot(ship.getX()-ship.xo,ship.getZ()-ship.zo)*20;
-            g.drawString(font,label(20),68,35,0xFF50331A,false);
-            g.drawString(font,String.format(java.util.Locale.ROOT,"%.1f ",speed)+label(21),col,35,0xFF392619,false);
+        g.drawString(font,bow,68,row,0xff14506a,false);
+        g.drawString(font,course,col,row,0xff14506a,false);
+        if(ViewOptions.speed) {
+            double speed=Math.hypot(ship.getX()-ship.xo,ship.getZ()-ship.zo)*20;
+            g.drawString(font,label(20),68,row+14,0xff50331a,false);
+            g.drawString(font,String.format(java.util.Locale.ROOT,"%.1f ",speed)+label(21),col,row+14,0xff392619,false);
         }
+        g.pose().popPose();
+        dial(g,mc,heading,wind.speed()<.015F?Float.NaN:wind.yaw(),points);
         int next=56;
         if (ship instanceof com.yab1oko.yblkships.rowboat.YblkRowboat boat) {
             var hull = net.minecraft.network.chat.Component.translatable("ship.yblk_ships.hull_condition", Math.round(100*(1-boat.damageFraction())));
@@ -120,7 +136,7 @@ public final class HelmInstruments {
         }
         g.fill(-2,4,2,7,0xFF123957);
         pose.popPose();
-        if (!ViewOptions.wind) return;
+        if (!ViewOptions.wind || !Float.isFinite(source)) return;
         pose.pushPose();
         pose.translate(cx+.5F,cy+.5F,0);
         pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(source));

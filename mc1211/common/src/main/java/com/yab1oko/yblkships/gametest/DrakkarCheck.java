@@ -136,7 +136,7 @@ public final class DrakkarCheck {
                     level.setBlock(pos, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state,level,pos), 3);
 
                     for (int step = 0; step < 4; step++) {
-                        builder.setItemInHand(hand, new ItemStack(Items.BIRCH_PLANKS, 4));
+                        ShipyardCheck.equipBuilder(builder, new ItemStack(Items.BIRCH_PLANKS, 4));
                         level.getBlockState(pos).useItemOn(builder.getItemInHand(hand),level, builder, hand, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
                     }
 
@@ -178,19 +178,20 @@ public final class DrakkarCheck {
             h.assertTrue(ship.buildStep() == i + 1 && ship.buildSteps() == items.length, "Drakkar HUD step " + i);
 
             for (int n = 0; n < costs[i]; n++) {
-                builder.setItemInHand(hand, new ItemStack(items[i]));
+                ShipyardCheck.equipBuilder(builder, new ItemStack(items[i]));
                 ship.interact(builder, hand);
                 if (i == 3 && n == 0) {
                     CompoundTag saved = ship.saveWithoutId(new CompoundTag());
                     ship.load(saved);
-                    builder.setItemInHand(hand, new ItemStack(Items.BLUE_WOOL));
+                    ShipyardCheck.equipBuilder(builder, new ItemStack(Items.BLUE_WOOL));
                     ship.interact(builder, hand);
-                    h.assertTrue(builder.getItemInHand(hand).getCount() == 1 && ship.cloth() == DyeColor.RED, "Mixed wool was consumed");
+                    h.assertTrue(builder.getOffhandItem().getCount() == 1 && ship.cloth() == DyeColor.RED, "Mixed wool was consumed");
                 }
             }
         }
 
         h.assertTrue(ship.ready() && ship.cloth() == DyeColor.RED, "Completed red drakkar");
+        builder.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         builder.setItemInHand(hand,new ItemStack(Items.IRON_BLOCK));
         h.assertTrue(ship.interact(builder,hand).consumesAction() && ship.ironBow(),"Fit iron bow");
         h.assertTrue(ship.maxHull()==50F,"Armoured hull strength");
@@ -713,19 +714,19 @@ public final class DrakkarCheck {
                             "Unstable bend " + plan + " " + piece + " " + forward);
                     }
                     Item anchor = (Item)BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("yblk_ships", "anchor"));
-                    player.setItemInHand(hand, new ItemStack(anchor, 2));
+                    ShipyardCheck.equipBuilder(player, new ItemStack(anchor, 2));
                     BlockPos end = LargeShipPlan.position(center, forward, plan.pieces.get(plan.pieces.size() - plan.count(LargeShipPlan.Part.CLEAT) - 1));
                     BlockState missing = level.getBlockState(end);
                     level.setBlock(end, Blocks.AIR.defaultBlockState(), 2);
                     BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(center), Direction.UP, center, false);
                     InteractionResult failure = level.getBlockState(center).useItemOn(player.getItemInHand(hand),level, player, hand, hit).result();
                     h.assertTrue(
-                        failure == InteractionResult.FAIL && !level.isEmptyBlock(center) && player.getItemInHand(hand).getCount() == 2,
+                        failure == InteractionResult.FAIL && !level.isEmptyBlock(center) && player.getOffhandItem().getCount() == 2,
                         "Incomplete large frame consumed"
                     );
                     IntegerProperty processing = ((ProcessedBoatFrame)missing.getBlock()).getProcessingProperty();
                     level.setBlock(end, (BlockState)missing.setValue(processing, (Integer)missing.getValue(processing) - 1), 2);
-                    player.setItemInHand(hand, new ItemStack(wood.getDeckItem(), 64));
+                    ShipyardCheck.equipBuilder(player, new ItemStack(wood.getDeckItem(), 64));
                     BlockHitResult finishHit = new BlockHitResult(Vec3.atCenterOf(end), Direction.UP, end, false);
                     InteractionResult finished = level.getBlockState(end).useItemOn(player.getItemInHand(hand),level, player, hand, finishHit).result();
                     h.assertTrue(
@@ -762,11 +763,11 @@ public final class DrakkarCheck {
 
                     for (int step = 0; step < steps.length; step++) {
                         hull.load(hull.saveWithoutId(new CompoundTag()));
-                        player.setItemInHand(hand, new ItemStack(steps[step], 64));
+                        ShipyardCheck.equipBuilder(player, new ItemStack(steps[step], 64));
                         int cost = assembly.requirement().getCount();
                         for (int strike = 1; strike <= cost; strike++) {
                             hull.interact(player, hand);
-                            h.assertTrue(player.getItemInHand(hand).getCount() == (player.getAbilities().instabuild ? 64 : 64 - strike),
+                            h.assertTrue(player.getOffhandItem().getCount() == (player.getAbilities().instabuild ? 64 : 64 - strike),
                                 "Wrong consumption on " + plan + " stage " + step);
                             if (strike < cost) {
                                 if (strike == 1) {

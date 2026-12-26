@@ -123,11 +123,11 @@ public final class Rigging {
         return Math.abs(type)==3 ? Items.BELL : Math.abs(type)==2 ? Items.SOUL_LANTERN : Items.LANTERN;
     }
 
-    static void drop(Entity ship, ShipHardware h) {
+    static void pack(ShipHardware h, java.util.function.Consumer<net.minecraft.world.item.ItemStack> pack) {
         var old=h.equipment();
         h.update(new net.minecraft.nbt.CompoundTag());
         for (String key : old.getAllKeys())
             if ((key.startsWith("Lamp") || key.equals("Bell")) && old.getInt(key)>0)
-                ship.spawnAtLocation(item(old.getInt(key)));
+                pack.accept(new net.minecraft.world.item.ItemStack(item(old.getInt(key))));
     }
 }

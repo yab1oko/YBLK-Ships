@@ -84,8 +84,8 @@ public final class SloopBuild extends Entity {
                 ? SailWool.accepts(stack.getItem(), needed.getItem(), firstCloth)
                 : stack.is(needed.getItem());
             ItemStack held = ShipAssembly.buildingStack(player, hand, matches);
-            if (!matches.test(held)) {
-                return InteractionResult.PASS;
+            if (held.isEmpty()) {
+                return ShipAssembly.missingTools(player);
             } else if (this.level().isClientSide) {
                 return InteractionResult.SUCCESS;
             } else {
@@ -111,12 +111,10 @@ public final class SloopBuild extends Entity {
                     }
                 }
 
-                boolean direct = held == player.getItemInHand(hand);
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
                 }
 
-                if (direct) player.swing(hand, true);
                 this.playSound(SoundEvents.WOOD_PLACE, 0.8F, 1.0F);
                 if (launch) {
                     this.discard();

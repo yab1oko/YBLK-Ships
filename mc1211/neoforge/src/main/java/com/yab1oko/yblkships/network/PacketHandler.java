@@ -64,12 +64,6 @@ public final class PacketHandler {
         bind(event,"gun_aim",GunAim.class,true,GunAim::write,GunAim::new,(msg,ctx)->msg.apply((ServerPlayer)ctx.player()));
         bind(event,"course",ChartCourse.class,true,ChartCourse::write,ChartCourse::new,(msg,ctx)->msg.apply((ServerPlayer)ctx.player()));
         bind(event,"sail",SailOrder.class,true,SailOrder::write,SailOrder::new,(msg,ctx)->msg.apply((ServerPlayer)ctx.player()));
-        bind(event,"station",ServerboundCompartmentInputPacket.class,true,ServerboundCompartmentInputPacket::encoder,ServerboundCompartmentInputPacket::new,(msg,ctx)->msg.handle(()->ctx));
-        bind(event,"pick_station",ServerBoundPickCompartmentPacket.class,true,ServerBoundPickCompartmentPacket::encoder,ServerBoundPickCompartmentPacket::new,(msg,ctx)->msg.handle(()->ctx));
-        bind(event,"resync",ServerBoundFlagVehicleForUpdatePacket.class,true,ServerBoundFlagVehicleForUpdatePacket::encoder,ServerBoundFlagVehicleForUpdatePacket::new,(msg,ctx)->msg.handle(()->ctx));
-        bind(event,"cleat",ClientBoundCleatLinkPacket.class,false,ClientBoundCleatLinkPacket::encoder,ClientBoundCleatLinkPacket::new,(msg,ctx)->msg.handle());
-        bind(event,"music",ClientboundJukeboxStartMusicPacket.class,false,ClientboundJukeboxStartMusicPacket::encoder,ClientboundJukeboxStartMusicPacket::new,(msg,ctx)->msg.handle());
-        bind(event,"stop_music",ClientboundJukeboxStopMusicPacket.class,false,ClientboundJukeboxStopMusicPacket::encoder,ClientboundJukeboxStopMusicPacket::new,(msg,ctx)->msg.handle());
     }
     public static void sendSail(SailOrder order) { send(Server.INSTANCE,order); }
     public static void sendCourse(ChartCourse course) { send(Server.INSTANCE,course); }

@@ -114,73 +114,21 @@ public final class ShipyardJei implements IModPlugin {
             return p.large() == LargeShipPlan.BRIG || p.large() == LargeShipPlan.COASTER;
         }
 
-        private Item[] supplies(ShipyardPlan p) {
-            if (p.large() == LargeShipPlan.FISHING_LAUNCH) {
-                return new Item[]{
-                    ShipyardJei.item("watercraft_frame_flat"),
-                    ShipyardJei.item("watercraft_frame_angled"),
-                    p.wood().getDeckItem(),
-                    p.wood().getStrippedLog(),
-                    ShipyardJei.item("oarlock"),
-                    Items.WHITE_WOOL,
-                    ShipyardJei.item("oar"), ShipyardJei.item("cleat")
-                };
-            } else if (p.large() != null) {
-                return new Item[]{
-                    ShipyardJei.item("watercraft_frame_flat"),
-                    ShipyardJei.item("watercraft_frame_angled"),
-                    p.wood().getDeckItem(),
-                    p.wood().getStrippedLog(),
-                    ShipyardJei.item("watercraft_frame_full"),
-                    Items.WHITE_WOOL,
-                    Items.LEAD,
-                    ShipyardJei.item("anchor"),
-                    ShipyardJei.item("ship_wheel"), ShipyardJei.item("cleat")
-                };
-            } else if (p.drakkar()) {
-                return new Item[]{
-                    ShipyardJei.item("watercraft_frame_flat"),
-                    ShipyardJei.item("watercraft_frame_angled"),
-                    ShipyardJei.item("oarlock"),
-                    p.wood().getDeckItem(),
-                    p.wood().getStrippedLog(),
-                    ShipyardJei.item("oar"),
-                    Items.WHITE_WOOL,
-                    Items.LEAD,
-                    ShipyardJei.item("anchor")
-                };
-            } else {
-                return p.sloop()
-                    ? new Item[]{
-                        ShipyardJei.item("watercraft_frame_angled"),
-                        ShipyardJei.item("watercraft_frame_flat"),
-                        ShipyardJei.item("cleat"),
-                        p.wood().getDeckItem(),
-                        p.wood().getStrippedLog(),
-                        Items.WHITE_WOOL,
-                        p.wood().getRailing(),
-                        ShipyardJei.item("anchor"),
-                        Items.LEAD
-                    }
-                    : new Item[]{ShipyardJei.item("watercraft_frame_angled"), ShipyardJei.item("watercraft_frame_flat"), ShipyardJei.item("oarlock"), p.wood().getDeckItem(), ShipyardJei.item("oar")};
-            }
-        }
-
         public void setRecipe(IRecipeLayoutBuilder layout, ShipyardPlan p, IFocusGroup focuses) {
-            Item[] items = this.supplies(p);
+            Item[] items = PlanMaterials.supplies(p);
 
             for (int i = 0; i < items.length; i++) {
                 IRecipeSlotBuilder slot = layout.addSlot(RecipeIngredientRole.INPUT, 2 + 35 * (i % 5), 99 + 19 * (i / 5));
                 final int index = i;
                 slot.addTooltipCallback((view, lines) -> view.getDisplayedItemStack().ifPresent(stack -> {
                     if (index == 4 && cabin(p)) lines.add(Component.translatable("jei.yblk_ships.cabin_detail"));
-                    int need = quantities(p)[index];
+                    int need = PlanMaterials.quantities(p)[index];
                     int have = Minecraft.getInstance().player.getInventory().countItem(stack.getItem());
                     lines.add(Component.translatable("chart.yblk_ships.stock", have, need, Math.max(0,need-have))
                         .withStyle(have>=need ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
                 }));
                 if (items[i] == ShipyardJei.item("cleat")) {
-                    int quantity = quantities(p)[index];
+                    int quantity = PlanMaterials.quantities(p)[index];
                     slot.addItemStack(new ItemStack(items[i], quantity));
                 } else if (items[i] == Items.WHITE_WOOL) {
                     for (DyeColor color : DyeColor.values()) {
@@ -199,10 +147,6 @@ public final class ShipyardJei implements IModPlugin {
                     }
                 }
             }
-        }
-
-        private int cost(int stage) {
-            return BuildCosts.count(Minecraft.getInstance().level, stage);
         }
 
         public void draw(ShipyardPlan p, IRecipeSlotsView slots, GuiGraphics g, double mx, double my) {
@@ -246,7 +190,7 @@ public final class ShipyardJei implements IModPlugin {
             g.fill(2, 138, 82, 150, 0xff594630);
             g.drawCenteredString(font, layers.getOrDefault(p, Layer.ALL).label(), 42, 140, 0xffffffff);
             if (cabin(p)) g.drawString(font, Component.translatable("jei.yblk_ships.cabin"), 86, 140, 0xff34302b, false);
-            int[] counts = quantities(p);
+            int[] counts = PlanMaterials.quantities(p);
             var inputs = slots.getSlotViews(RecipeIngredientRole.INPUT);
             for (int i=0; i<Math.min(counts.length,inputs.size()); i++) {
                 var stack = inputs.get(i).getDisplayedItemStack().orElse(ItemStack.EMPTY);
@@ -257,37 +201,6 @@ public final class ShipyardJei implements IModPlugin {
                 else g.drawString(font,Integer.toString(counts[i]),x,y,color,false);
             }
         }
-
-        private int[] quantities(ShipyardPlan p) {
-            LayoutCounts layout = layoutCounts.computeIfAbsent(p, plan -> {
-                int flat = 0, sides = 0, fittings = 0;
-                for (Piece part : previews.computeIfAbsent(plan, ShipyardPlan::pieces)) {
-                    if (part.y() != 0) fittings++;
-                    else if (part.state().hasProperty(com.yab1oko.yblkships.common.block.AngledBoatFrameBlock.FACING)) sides++;
-                    else flat++;
-                }
-                return new LayoutCounts(flat, sides, fittings);
-            });
-            int planks = 4 * (layout.flat * cost(12) + layout.sides * cost(11));
-            if (p.drakkar()) {
-                return new int[]{layout.flat, layout.sides, layout.fittings, planks + cost(13),
-                    cost(15), cost(14), cost(16), cost(17), cost(19)};
-            }
-            if (p.sloop()) {
-                return new int[]{layout.sides, layout.flat, layout.fittings, planks + cost(1),
-                    cost(0) + cost(2) + cost(3) + cost(4), cost(5) + cost(6), cost(7) + cost(8), cost(9), cost(10)};
-            }
-            if (p.large() == null) return new int[]{layout.sides, layout.flat, layout.fittings, planks, 2};
-            if (p.large() == LargeShipPlan.FISHING_LAUNCH) {
-                return new int[]{layout.flat, layout.sides, planks + cost(30), cost(32), cost(31), cost(33), cost(34), layout.fittings};
-            }
-            int start = p.large() == LargeShipPlan.BRIG ? 25 : 20;
-            return new int[]{layout.flat, layout.sides, planks + cost(start), Math.max(2, cost(start+2)),
-                cost(start+1), cost(start+3), cost(start+4), cost(35), cost(36), layout.fittings};
-        }
-
-        private record LayoutCounts(int flat, int sides, int fittings) {}
-        private final Map<ShipyardPlan, LayoutCounts> layoutCounts = new HashMap<>();
 
         private void drawHull(ShipyardPlan plan, GuiGraphics graphics) {
             PoseStack pose = graphics.pose();

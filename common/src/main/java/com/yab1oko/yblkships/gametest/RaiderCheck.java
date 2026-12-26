@@ -80,21 +80,30 @@ public final class RaiderCheck {
             List<Entity> hulls = level.getEntities((Entity)null, new AABB(center).inflate(5.0), RaiderShips::isRaid);
             helper.assertTrue(hulls.size() == 1, "Expected one raider ship");
             Entity ship = hulls.get(0);
-            int crew = 0;
+            int crew = 0, captains = 0, port = 0, starboard = 0;
 
             for (Entity p : ship.getIndirectPassengers()) {
                 if (p instanceof Raider) {
                     crew++;
+                    if (p.getTags().contains("yblk_ships.captain")) captains++;
+                    if (p.getTags().contains("yblk_ships.port_gunner")) port++;
+                    if (p.getTags().contains("yblk_ships.starboard_gunner")) starboard++;
                 }
             }
 
             checkPatrol(helper, level, ship, center);
-            helper.assertTrue(crew == 5, "Expected five raiders on board, got " + crew);
+            // Patrol sloops mount one or two guns and choose 3–5 crew after fitting out.
+            var sloop = (com.yab1oko.yblkships.rowboat.RaiderSloop)ship;
+            helper.assertTrue(crew >= 3 && crew <= 5 && captains == 1, "Invalid patrol crew: " + crew);
+            helper.assertTrue(sloop.hasGun(4) || sloop.hasGun(3), "Unarmed patrol");
+            helper.assertTrue(port == (sloop.hasGun(4) ? 1 : 0) && starboard == (sloop.hasGun(3) ? 1 : 0),
+                    "Gun crews do not match installed cannons");
             helper.runAfterDelay(
                 10L,
                 () -> {
                     RaiderShips.Vessel vessel = (RaiderShips.Vessel)ship;
-                    helper.assertTrue(vessel.gunPosition(true) != null && vessel.gunPosition(false) != null, "Missing mounted guns");
+                    helper.assertTrue((vessel.gunPosition(true) != null) == sloop.hasGun(4)
+                            && (vessel.gunPosition(false) != null) == sloop.hasGun(3), "Wrong gun positions");
                     Entity pilotSeat = helm.apply(ship);
                     Player player = helper.makeMockSurvivalPlayer();
                     MutableComponent name = Component.literal("Northern Star");

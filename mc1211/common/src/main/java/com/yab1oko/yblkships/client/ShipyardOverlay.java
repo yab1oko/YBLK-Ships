@@ -13,6 +13,7 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public final class ShipyardOverlay {
     public static boolean draw(Minecraft mc, GuiGraphics graphics) {
+        if (mc.player != null) PlanScreen.progress(mc, graphics);
         if (mc.player != null && !mc.player.isSpectator() && mc.hitResult instanceof EntityHitResult hit) {
             var target = hit.getEntity();
             if (target instanceof CabinEntrance site && site.role() == 180) target = site.workOwner();

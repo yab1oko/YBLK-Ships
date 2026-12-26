@@ -4,7 +4,8 @@ import com.yab1oko.yblkships.drakkar.Brig;
 import com.yab1oko.yblkships.drakkar.Coaster;
 import com.yab1oko.yblkships.drakkar.Drakkar;
 import com.yab1oko.yblkships.drakkar.FishingLaunch;
-import com.yab1oko.yblkships.drakkar.WoodenShip;
+import com.yab1oko.yblkships.rowboat.YblkRowboat;
+import net.minecraft.world.entity.vehicle.Boat;
 import com.yab1oko.yblkships.physics.CabinWalls;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -28,10 +29,14 @@ abstract class CabinCollision {
             if (!(motion.lengthSqr() < 1.0E-12)) {
                 AABB search = player.getBoundingBox().expandTowards(motion).inflate(10.0, 12.0, 10.0);
 
-                for (WoodenShip ship : player.level().getEntitiesOfClass(WoodenShip.class, search)) {
+                for (Boat ship : player.level().getEntitiesOfClass(Boat.class, search)) {
+                    if (ship instanceof YblkRowboat boat) {
+                        motion = (boat.sloop() ? CabinWalls.SLOOP : CabinWalls.ROWBOAT).clip(player, ship, motion, false);
+                    }
+
                     if (ship instanceof FishingLaunch launch) {
                         motion = launch.assembly().ready()
-                            ? CabinWalls.LAUNCH.clip(player, ship, motion, false)
+                            ? CabinWalls.launch(launch).clip(player, ship, motion, false)
                             : CabinWalls.LAUNCH.clipConstruction(player, ship, motion, launch.assembly().stage(), -0.65);
                     }
 

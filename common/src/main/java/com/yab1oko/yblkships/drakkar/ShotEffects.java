@@ -18,6 +18,10 @@ public final class ShotEffects {
         new net.minecraft.resources.ResourceLocation("yblk_ships", "ship.hammer");
     public static final net.minecraft.sounds.SoundEvent HAMMER =
         net.minecraft.sounds.SoundEvent.createVariableRangeEvent(HAMMER_ID);
+    public static final net.minecraft.resources.ResourceLocation BREAK_ID =
+        new net.minecraft.resources.ResourceLocation("yblk_ships", "ship.break");
+    public static final net.minecraft.sounds.SoundEvent BREAK =
+        net.minecraft.sounds.SoundEvent.createVariableRangeEvent(BREAK_ID);
 
     public static final net.minecraft.resources.ResourceLocation BURST_ID =
         new net.minecraft.resources.ResourceLocation("yblk_ships", "impact_burst");

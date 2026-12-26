@@ -66,6 +66,10 @@ final class OarRipples {
         eddies.add(new Eddy(new Vec3(pos.x,surface,pos.z),aft,sign,level.getGameTime()+partial));
     }
 
+    static boolean hasEddies() {
+        return !eddies.isEmpty();
+    }
+
     static void render(VertexConsumer out,PoseStack pose,double time) {
         while (!eddies.isEmpty() && time-eddies.peek().start>=22) eddies.removeFirst();
         var level=Minecraft.getInstance().level;

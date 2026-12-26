@@ -4,13 +4,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 public interface ProcessedBoatFrame extends BoatFrame {
-    static boolean isFullyProcessed(BlockState blockState) {
-        return blockState.getBlock() instanceof ProcessedBoatFrame frame
-            ? (Integer)blockState.getValue(frame.getProcessingProperty()) == frame.getProcessingLimit()
-            : true;
+    int MAX_PROCESSING = 3;
+    IntegerProperty FRAME_PROCESSED = IntegerProperty.create("frame_processed", 0, MAX_PROCESSING);
+
+    static boolean isFullyProcessed(BlockState state) {
+        return !(state.getBlock() instanceof ProcessedBoatFrame frame)
+            || state.getValue(frame.getProcessingProperty()) == frame.getProcessingLimit();
     }
 
-    IntegerProperty getProcessingProperty();
+    default IntegerProperty getProcessingProperty() {
+        return FRAME_PROCESSED;
+    }
 
-    int getProcessingLimit();
+    default int getProcessingLimit() {
+        return MAX_PROCESSING;
+    }
 }

@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -115,9 +116,17 @@ public enum LargeShipPlan {
         return center.relative(forward, p.z).relative(forward.getCounterClockWise(), p.x).above(p.y);
     }
 
+    public static boolean launchSupply(ItemStack stack) {
+        return stack.is(Items.LEAD) || stack.is(BuiltInRegistries.ITEM.get(new ResourceLocation("yblk_ships", "anchor")));
+    }
+
     public static InteractionResult launch(Level level, BlockPos center, Player player, InteractionHand hand) {
-        boolean launch = player.getItemInHand(hand).is(Items.LEAD);
-        if (!launch && !player.getItemInHand(hand).is((Item)BuiltInRegistries.ITEM.get(new ResourceLocation("yblk_ships", "anchor")))) {
+        if (hand != InteractionHand.MAIN_HAND || !ShipAssembly.hasHammer(player)) {
+            return ShipAssembly.missingTools(player);
+        }
+        var supplies = player.getOffhandItem();
+        boolean launch = supplies.is(Items.LEAD);
+        if (!launchSupply(supplies)) {
             return InteractionResult.PASS;
         } else if (level.isClientSide) {
             return InteractionResult.SUCCESS;
@@ -128,7 +137,7 @@ public enum LargeShipPlan {
                         InteractionResult result = plan.assemble(sea, center, forward, wood, player);
                         if (result != InteractionResult.PASS) {
                             if (result.consumesAction() && !player.getAbilities().instabuild) {
-                                player.getItemInHand(hand).shrink(1);
+                                supplies.shrink(1);
                             }
 
                             return result;
@@ -231,7 +240,14 @@ public enum LargeShipPlan {
             boolean added = false;
 
             try {
-                original.forEach((posx, st) -> level.setBlock(posx, st.getFluidState().createLegacyBlock(), 2));
+                // Remove the cleats first. Updating a support while its fitting
+                // is still present makes Minecraft break and refund that fitting.
+                for (int layer = 1; layer >= 0; layer--) {
+                    for (var entry : original.entrySet()) {
+                        if (entry.getKey().getY() == center.getY() + layer)
+                            level.setBlock(entry.getKey(), entry.getValue().getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS);
+                    }
+                }
                 added = !(ship instanceof HullCollision.Vessel vessel && !HullCollision.fitsAtCurrentPose(ship, vessel.hull()))
                     && level.noCollision(ship)
                     && level.addFreshEntity(ship);

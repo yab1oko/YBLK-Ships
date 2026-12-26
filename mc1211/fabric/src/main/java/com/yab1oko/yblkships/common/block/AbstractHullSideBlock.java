@@ -53,6 +53,18 @@ public abstract class AbstractHullSideBlock extends HorizontalDirectionalBlock i
         if (level.getBlockState(blockpos.below()).getBlock() instanceof AngledWoodenBoatFrameBlock
             || level.getBlockState(blockpos.below()).getBlock() instanceof AngledBoatFrameBlock) {
             Direction[] directions = AngledBoatFrameBlock.getSolid(level.getBlockState(blockpos.below()));
+            // On an inside corner either rail supports a cleat. With an active
+            // plan choose the outer rail even when the player faces along the hull.
+            var player = context.getPlayer();
+            if (player != null && !player.isShiftKeyDown()) {
+                var guide = com.yab1oko.yblkships.shipyard.PlanBook.guide(player);
+                var goal = guide == null ? null : guide.cells().get(blockpos);
+                if (goal != null && goal.is(this)) {
+                    for (Direction dir : directions) {
+                        if (goal.getValue(FACING) == dir) return blockstate.setValue(FACING, dir);
+                    }
+                }
+            }
             if (directions.length == 0) {
                 return blockstate;
             }

@@ -1,6 +1,6 @@
 # YBLK Ships
 
-[English](README.md) · [Релиз 1.2](https://github.com/yab1oko/YBLK-Ships/releases/tag/v1.2) · [Discord](https://discord.gg/tXMBWwSuRp)
+[English](README.md) · [Релиз 1.4](https://github.com/yab1oko/YBLK-Ships/releases/tag/v1.4) · [Discord](https://discord.gg/tXMBWwSuRp)
 
 Постройте судно на верфи и отправляйтесь в плавание. Пока один игрок стоит у штурвала, остальные могут ходить по палубе, работать с грузом и следить за курсом.
 
@@ -8,23 +8,31 @@
 
 ## Установка
 
-Для Ships 1.2 на Minecraft 1.20.1 нужны Java 17 и Forge или Fabric. На Minecraft 1.21.1 нужны Java 21 и NeoForge или Fabric. Выберите один загрузчик и положите соответствующий файл в папку `mods` на клиенте и сервере.
+[Изменения в 1.4](CHANGELOG-1.4.ru.md) · [Изменения в 1.3 на английском](CHANGELOG-1.3.md)
+
+Для Ships 1.4 на Minecraft 1.20.1 нужны Java 17 и Forge или Fabric. На Minecraft 1.21.1 нужны Java 21 и NeoForge или Fabric. Выберите один загрузчик и положите соответствующий файл в папку `mods` на клиенте и сервере.
 
 | Minecraft / Загрузчик | Файл | Дополнительные моды |
 | --- | --- | --- |
-| 1.20.1 / Forge от 47.1.3 | [Скачать 1.2 для Forge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-forge-1.20.1-1.2.jar) | Не требуются |
-| 1.20.1 / Fabric Loader от 0.16.9 | [Скачать 1.2 для Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-fabric-1.20.1-1.2.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
-| 1.21.1 / NeoForge от 21.1.268 | [Скачать 1.2 для NeoForge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-neoforge-1.21.1-1.2.jar) | Не требуются |
-| 1.21.1 / Fabric Loader от 0.16.14 | [Скачать 1.2 для Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.2/yblk_ships-fabric-1.21.1-1.2.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 1.20.1 / Forge от 47.1.3 | [Скачать 1.4 для Forge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-forge-1.20.1-1.4.jar) | Не требуются |
+| 1.20.1 / Fabric Loader от 0.16.9 | [Скачать 1.4 для Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-fabric-1.20.1-1.4.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 1.21.1 / NeoForge от 21.1.268 | [Скачать 1.4 для NeoForge](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-neoforge-1.21.1-1.4.jar) | Не требуются |
+| 1.21.1 / Fabric Loader от 0.16.14 | [Скачать 1.4 для Fabric](https://github.com/yab1oko/YBLK-Ships/releases/download/v1.4/yblk_ships-fabric-1.21.1-1.4.jar) | [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 
 ## Первое плавание
 
+Сложите книгу, палку и синий краситель в любом порядке, чтобы получить **книгу корабела**. Нажмите ПКМ в воздухе и выберите судно. В книге есть список материалов и пошаговые чертежи. На закладке **«Имя и окраска»** описаны бирки, покраска корпуса и узоры парусов.
+
 1. Выберите место у воды с запасом пространства для корпуса. В [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) откройте категорию верфи и переключайтесь между схемами каркаса и креплений.
-2. Соберите каркас из одной породы дерева. Возьмите молот корабела и следуйте подсказкам о материалах для каждого этапа.
+2. Обшейте каркас досками одной породы. Затем возьмите молоток корабела в основную руку, а материал текущего этапа во вторую. Каждый щелчок ПКМ по корпусу расходует один предмет.
 3. У штурвала сверяйте курс с направлением ветра. По умолчанию **G** управляет гротом, **H** — кливером, если он есть. Клавиши можно переназначить в разделе YBLK Ships.
 4. На стоянке опустите якорь. Паруса можно оставить поднятыми.
 
 ![Каркас брига на верфи](docs/images/03-yard.jpg)
+
+## Пена за судном
+
+На Forge и NeoForge откройте **Моды → YBLK Ships → Настройки**. На Fabric выберите **YBLK Ships** в **Mod Menu** и нажмите на шестерёнку. Во время игры те же настройки открываются по **K** на всех загрузчиках. Выключите **Пена за судном** и нажмите **Готово**. Останутся лёгкие брызги. Изменение действует только на вашем клиенте.
 
 ## Флот
 
@@ -45,7 +53,7 @@
 
 ## Капитан из YBLK NPC
 
-Для этой функции установите YBLK Ships 1.2 и YBLK NPC 1.1 для своего загрузчика на клиент и сервер. Оба мода по-прежнему работают и по отдельности.
+Для этой функции установите YBLK Ships 1.4 и YBLK NPC 1.1 для своего загрузчика на клиент и сервер. Оба мода по-прежнему работают и по отдельности.
 
 1. Наймите спутника с включённым ИИ, подведите его к судну и оставьте для него свободное место. Снимите швартовы и сами займите место рулевого.
 2. Нажмите **V**, выберите спутника и откройте **Корабль**. Команда **Взять на борт** сажает его пассажиром. Можно сразу выбрать цель и передать штурвал.
@@ -94,6 +102,6 @@
 
 ## Совместимость
 
-JEI показывает планы верфи. Jade добавляет подсказки для отсеков на Forge. В сеть попадают поддерживаемые виды рыбы из Aquaculture 2, Tide, Upgrade Aquatic и Hybrid Aquatic, если эти моды доступны для вашего загрузчика. При включённых океанских волнах Physics Mod корабли качаются на волнах.
+JEI показывает планы верфи. В сеть попадают поддерживаемые виды рыбы из Aquaculture 2, Tide, Upgrade Aquatic и Hybrid Aquatic, если эти моды доступны для вашего загрузчика. При включённых океанских волнах Physics Mod корабли качаются на волнах.
 
-[Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия MIT](common/src/main/resources/LICENSE.txt) · [Авторы и переводчики](common/src/main/resources/NOTICE.txt)
+[Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия MIT](common/src/main/resources/LICENSE.txt) · [Авторы](common/src/main/resources/NOTICE.txt)

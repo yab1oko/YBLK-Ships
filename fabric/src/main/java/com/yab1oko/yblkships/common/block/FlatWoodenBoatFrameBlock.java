@@ -4,28 +4,22 @@ import com.yab1oko.yblkships.shipyard.LargeShipPlan;
 import com.yab1oko.yblkships.shipyard.ShipAssembly;
 import com.yab1oko.yblkships.util.BoatMaterial;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class FlatWoodenBoatFrameBlock extends FlatBoatFrameBlock implements ProcessedBoatFrame {
-    public static final IntegerProperty FRAME_PROCESSED = YblkShipsBlockStateProperties.FRAME_PROCESSED;
     public static final int FULLY_PROCESSED = 3;
     public final BoatMaterial boatMaterial;
 
@@ -42,17 +36,17 @@ public class FlatWoodenBoatFrameBlock extends FlatBoatFrameBlock implements Proc
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator()) {
             return InteractionResult.PASS;
         } else {
-            ItemStack heldStack = ShipAssembly.buildingStack(
+            ItemStack heldStack = ShipAssembly.frameStack(
                 player,
                 hand,
-                stack -> stack.is(this.boatMaterial.getDeckItem())
+                stack -> stack.is(this.boatMaterial.getDeckItem()) || LargeShipPlan.launchSupply(stack)
             );
-            if (!heldStack.is(Items.LEAD) && !heldStack.is((Item)BuiltInRegistries.ITEM.get(new ResourceLocation("yblk_ships", "anchor")))) {
+            if (!LargeShipPlan.launchSupply(heldStack)) {
                 int processState = (Integer)state.getValue(FRAME_PROCESSED);
-                if (heldStack.isEmpty()) {
+                if (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
                     if (level.isClientSide) return InteractionResult.SUCCESS;
                     if (FrameProgress.undo(level, pos, player)) return InteractionResult.SUCCESS;
                     if (!player.getAbilities().instabuild) {
@@ -66,8 +60,11 @@ public class FlatWoodenBoatFrameBlock extends FlatBoatFrameBlock implements Proc
                         level.setBlockAndUpdate(pos, (BlockState)state.setValue(FRAME_PROCESSED, processState - 1));
                         return InteractionResult.SUCCESS;
                     }
-                } else if (!heldStack.is(this.boatMaterial.getDeckItem())) {
-                    return InteractionResult.PASS;
+                } else if (heldStack.isEmpty()) {
+                    if (LargeShipPlan.launchSupply(player.getMainHandItem())) {
+                        return ShipAssembly.missingTools(player);
+                    }
+                    return ShipAssembly.rejectedFrame(player);
                 } else if (processState < 3) {
                     if (!FrameProgress.advance(level, pos, player, heldStack, false)) {
                         return InteractionResult.SUCCESS;
@@ -99,16 +96,6 @@ public class FlatWoodenBoatFrameBlock extends FlatBoatFrameBlock implements Proc
 
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return FrameBlocks.get("watercraft_frame_flat").getCloneItemStack(level, pos, state);
-    }
-
-    @Override
-    public IntegerProperty getProcessingProperty() {
-        return FRAME_PROCESSED;
-    }
-
-    @Override
-    public int getProcessingLimit() {
-        return 3;
     }
 
     @Override

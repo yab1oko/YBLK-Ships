@@ -205,19 +205,20 @@ public class AngledBoatFrameBlock extends Block implements SimpleWaterloggedBloc
     }
 
     public InteractionResult use(BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        // Consume the click on both sides so offhand planks cannot place a block during undo.
-        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            if (FrameProgress.undo(level, blockPos, player) || this.getFrame(player.getOffhandItem().getItem()) != null) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator()) return InteractionResult.PASS;
+        if (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+            if (FrameProgress.undo(level, blockPos, player)) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         }
         Item pending = FrameProgress.pending(level, blockPos);
-        ItemStack heldStack = ShipAssembly.buildingStack(
+        ItemStack heldStack = ShipAssembly.frameStack(
             player,
             hand,
             stack -> this.getFrame(stack.getItem()) != null && (pending == null || stack.is(pending))
         );
+        if (heldStack.isEmpty()) return ShipAssembly.rejectedFrame(player);
         BoatFrame frameBlock = this.getFrame(heldStack.getItem());
         if (frameBlock == null) {
             return InteractionResult.PASS;
@@ -253,7 +254,7 @@ public class AngledBoatFrameBlock extends Block implements SimpleWaterloggedBloc
         FluidState fluidstate = placeContext.getLevel().getFluidState(blockpos);
         BlockState blockstate = (BlockState)((BlockState)this.defaultBlockState().setValue(FACING, placeContext.getHorizontalDirection()))
             .setValue(WATERLOGGED, fluidstate.getType() == Fluids.WATER);
-        return FrameTimber.connect(blockstate, placeContext.getLevel(), blockpos, getStairsShape(blockstate, placeContext.getLevel(), blockpos));
+        return com.yab1oko.yblkships.shipyard.PlanBook.snap(placeContext, FrameTimber.connect(blockstate, placeContext.getLevel(), blockpos, getStairsShape(blockstate, placeContext.getLevel(), blockpos)));
     }
 
     public BlockState updateShape(

@@ -1,5 +1,6 @@
 package com.yab1oko.yblkships.fabric;
 
+import com.yab1oko.yblkships.gametest.DeckCollisionCheck;
 import com.yab1oko.yblkships.gametest.DrakkarCheck;
 import com.yab1oko.yblkships.gametest.ReleaseCheck;
 import com.yab1oko.yblkships.gametest.ShipyardCheck;
@@ -11,6 +12,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 
 public final class ReleaseTests implements FabricGameTest {
+    @GameTest(template = "yblk_ships:water_test", batch = "deckCollision")
+    public void deckCollision(GameTestHelper h) {
+        DeckCollisionCheck.run(h);
+    }
+
     @GameTest(template = "yblk_ships:water_test", batch = "release_detachedMenus")
     public void detachedMenus(GameTestHelper h) {
         ReleaseCheck.detachedMenus(h);
@@ -19,6 +25,11 @@ public final class ReleaseTests implements FabricGameTest {
     @GameTest(template = "yblk_ships:water_test", batch = "release_buildPermissions")
     public void buildPermissions(GameTestHelper h) {
         ReleaseCheck.buildPermissions(h);
+    }
+
+    @GameTest(template = "yblk_ships:water_test", batch = "release_plans")
+    public void plans(GameTestHelper h) {
+        ReleaseCheck.plansAndSalvage(h);
     }
 
     @GameTest(template = "yblk_ships:water_test", batch = "release_drops")

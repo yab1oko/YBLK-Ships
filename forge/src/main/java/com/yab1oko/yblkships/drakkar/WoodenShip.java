@@ -297,7 +297,7 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
             return WreckChest.salvage(this, fitting, storage);
         }
         // A fishing launch may also hold a separate catch.
-        if (!storage.isEmpty()) Containers.dropContents(level(), this, storage);
+        WreckChest.salvageHold(this, storage);
         return true;
     }
 
@@ -568,6 +568,12 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
         this.entityData.set(DAMAGE, Math.max((Float)this.entityData.get(DAMAGE), Math.min(maxHull()-1, maxHull() * fraction)));
     }
 
+    // Boat.destroy otherwise drops an intact vanilla boat in addition to the wreck.
+    @Override
+    public net.minecraft.world.item.Item getDropItem() {
+        return wood().getDeckItem();
+    }
+
     public boolean hurt(DamageSource source, float amount) {
         if (this.isRemoved() || amount <= 0.0F || this.isInvulnerableTo(source)) {
             return false;
@@ -663,18 +669,6 @@ public abstract class WoodenShip extends Boat implements com.yab1oko.yblkships.d
             Component.translatable("ship.yblk_ships.hull_condition", new Object[]{Math.round(100.0F * (1.0F - (Float)this.entityData.get(DAMAGE) / maxHull()))}),
             true
         );
-    }
-
-    public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && !this.isRemoved() && !this.level().isClientSide && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            for (boolean fore : new boolean[]{false, true}) {
-                if (!this.flag(fore).isEmpty()) {
-                    this.spawnAtLocation(this.flag(fore).copy());
-                }
-            }
-        }
-
-        super.remove(reason);
     }
 
     protected void addAdditionalSaveData(CompoundTag tag) {

@@ -196,6 +196,8 @@ public final class OceanMotion {
         layer=Integer.MIN_VALUE;
     }
 
+    static boolean hasFoamWaves() { return field != null; }
+
     static void endFoam() { field=null; }
 
     private static double node(int x,int z,double y) {

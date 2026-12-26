@@ -13,6 +13,7 @@ public final class YblkShipsItems {
     public static final RegistryObject<Item> CANNONBALL;
     public static final RegistryObject<Item> CANNON;
     public static final RegistryObject<Item> SHIPWRIGHT_HAMMER;
+    public static final RegistryObject<Item> SHIPWRIGHT_BOOK;
     public static final RegistryObject<Item> SHIP_WHEEL;
     public static final RegistryObject<Item> OAR;
     public static final RegistryObject<Item> ANCHOR;
@@ -23,6 +24,7 @@ public final class YblkShipsItems {
         CANNONBALL = ITEMS.register("cannonball", () -> new Item(new Properties().stacksTo(16)));
         CANNON = ITEMS.register("cannon", () -> new CannonItem(new Properties().stacksTo(1)));
         SHIPWRIGHT_HAMMER = ITEMS.register("shipwright_hammer", () -> new Item(new Properties().stacksTo(1)));
+        SHIPWRIGHT_BOOK = ITEMS.register("shipwright_book", com.yab1oko.yblkships.shipyard.PlanBook::new);
         SHIP_WHEEL = ITEMS.register("ship_wheel", () -> new Item(new Properties().stacksTo(1)));
         OAR = ITEMS.register("oar", () -> new Item(new Properties().stacksTo(1)));
         ANCHOR = ITEMS.register("anchor", () -> new Item(new Properties().stacksTo(1)));

@@ -15,7 +15,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
 import org.slf4j.LoggerFactory;
 
 public final class FabricFleetTests implements FabricGameTest {
@@ -34,26 +33,27 @@ public final class FabricFleetTests implements FabricGameTest {
     public void eightSloops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
-        ArrayList<SailingShip> ships = new ArrayList<>();
+        ArrayList<com.yab1oko.yblkships.rowboat.YblkRowboat> ships = new ArrayList<>();
 
         for (BlockPos pos : BlockPos.betweenClosed(origin, origin.offset(41, 1, 23))) {
             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
         }
 
         for (int i = 0; i < 8; i++) {
-            SailingShip ship = (SailingShip)FabricShips.TYPES.get("sloop/oak").create(level);
+            var ship = FabricShips.sailingSloop.create(level);
             ship.moveTo(origin.getX() + 6 + i % 4 * 10, origin.getY() + 2, origin.getZ() + 6 + i / 4 * 12);
             level.addFreshEntity(ship);
             FakePlayer player = FakePlayer.get(level);
             InteractionHand hand = InteractionHand.MAIN_HAND;
             player.moveTo(ship.getX(), ship.getY(), ship.getZ());
 
-            for (Vec3 offset : ship.fittingPositions) {
-                player.setItemInHand(hand, new ItemStack(Items.CHEST));
-                helper.assertTrue(ship.interactAt(player, offset, hand).consumesAction(), "Failed to equip hold");
+            for (int slot = 1; slot < ship.bayCount(); slot++) {
+                if (ship.fitting(slot).isEmpty()) {
+                    player.setItemInHand(hand, new ItemStack(Items.CHEST));
+                    helper.assertTrue(ship.useSlot(slot, player, hand).consumesAction(), "Failed to equip hold");
+                }
+                helper.assertTrue(!ship.fitting(slot).isEmpty(), "Empty hold " + slot);
             }
-
-            helper.assertTrue(ship.bays.size() == 13, "Expected thirteen equipped holds");
             ships.add(ship);
         }
 

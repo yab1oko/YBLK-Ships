@@ -18,13 +18,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class AngledWoodenBoatFrameBlock extends AngledBoatFrameBlock implements ProcessedBoatFrame {
-    public static final IntegerProperty FRAME_PROCESSED = YblkShipsBlockStateProperties.FRAME_PROCESSED;
     public static final int FULLY_PROCESSED = 3;
     public final BoatMaterial boatMaterial;
 
@@ -46,16 +44,16 @@ public class AngledWoodenBoatFrameBlock extends AngledBoatFrameBlock implements 
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator()) {
             return InteractionResult.PASS;
         } else {
-            ItemStack heldStack = ShipAssembly.buildingStack(
+            ItemStack heldStack = ShipAssembly.frameStack(
                 player,
                 hand,
                 stack -> stack.is(this.boatMaterial.getDeckItem())
             );
             int processState = (Integer)state.getValue(FRAME_PROCESSED);
-            if (heldStack.isEmpty()) {
+            if (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
                 if (level.isClientSide) return InteractionResult.SUCCESS;
                 if (FrameProgress.undo(level, pos, player)) return InteractionResult.SUCCESS;
                 if (!player.getAbilities().instabuild) {
@@ -73,6 +71,8 @@ public class AngledWoodenBoatFrameBlock extends AngledBoatFrameBlock implements 
                     level.setBlockAndUpdate(pos, (BlockState)state.setValue(FRAME_PROCESSED, processState - 1));
                     return InteractionResult.SUCCESS;
                 }
+            } else if (heldStack.isEmpty()) {
+                return ShipAssembly.rejectedFrame(player);
             } else if (heldStack.is(this.boatMaterial.getDeckItem())) {
                 if (processState < 3) {
                     if (!FrameProgress.advance(level, pos, player, heldStack, true)) {
@@ -122,16 +122,6 @@ public class AngledWoodenBoatFrameBlock extends AngledBoatFrameBlock implements 
 
     public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
         return FrameBlocks.get("watercraft_frame_angled").getCloneItemStack(level, pos, state);
-    }
-
-    @Override
-    public IntegerProperty getProcessingProperty() {
-        return FRAME_PROCESSED;
-    }
-
-    @Override
-    public int getProcessingLimit() {
-        return 3;
     }
 
     @Override

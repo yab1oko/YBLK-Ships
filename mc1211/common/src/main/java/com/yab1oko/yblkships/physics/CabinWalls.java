@@ -11,6 +11,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class CabinWalls {
+    static CabinWalls forShip(Entity ship) {
+        return ship instanceof com.yab1oko.yblkships.drakkar.Brig ? CabinWalls.BRIG
+            : ship instanceof com.yab1oko.yblkships.drakkar.Coaster ? CabinWalls.COASTER
+            : ship instanceof com.yab1oko.yblkships.drakkar.FishingLaunch launch ? CabinWalls.launch(launch)
+            : ship instanceof com.yab1oko.yblkships.drakkar.Drakkar ? CabinWalls.DRAKKAR
+            : ship instanceof com.yab1oko.yblkships.rowboat.YblkRowboat boat && boat.sloop() ? CabinWalls.SLOOP : null;
+    }
+
     private static final List<VoxelShape> COASTER_MASTS = coasterMasts();
     private static final List<VoxelShape> BRIG_MASTS = List.of(
         Shapes.box(-0.1375, 1.25, -3.0125, 0.1375, 11.0625, -2.4875), Shapes.box(-0.1375, 1.25, 3.425, 0.1375, 9.8125, 3.95)
@@ -22,11 +30,40 @@ public final class CabinWalls {
     private final List<VoxelShape> decking;
     private final List<VoxelShape> cabin;
     private final List<VoxelShape> foremast;
-    public static final CabinWalls LAUNCH = new CabinWalls(0.86, 2.2, 0.95);
-    public static final CabinWalls DRAKKAR = new CabinWalls(1.56, 5.34, 1.05);
+    // The launch mast rotates about (13, 12.6, 23) in model pixels. Its fold takes 60 ticks.
+    private static final CabinWalls[] launchPoses = new CabinWalls[61];
+    public static final CabinWalls LAUNCH = launchPose(0);
 
-    public static Vec3 clipBrigMasts(Vec3 feet, Entity walker, Vec3 delta) {
-        return clipLocal(feet, walker, delta, BRIG_MASTS);
+    public static CabinWalls launch(com.yab1oko.yblkships.drakkar.FishingLaunch launch) {
+        return launchPose(Mth.clamp(Math.round(launch.fold(1) * 60), 0, 60));
+    }
+
+    private static CabinWalls launchPose(int tick) {
+        if (launchPoses[tick] != null) return launchPoses[tick];
+        double angle = Math.toRadians(72 * Mth.clamp((tick * 1.35 / 60 - .6) / .75, 0, 1));
+        double sin = Math.sin(angle), cos = Math.cos(angle);
+        int pieces = angle == 0 ? 1 : 16;
+        VoxelShape[] mast = new VoxelShape[pieces];
+        double base = .54 + 12.6 / 16;
+        for (int i = 0; i < pieces; i++) {
+            double lo = (69 - 12.6) / 16 * i / pieces;
+            double hi = (69 - 12.6) / 16 * (i + 1) / pieces;
+            mast[i] = Shapes.box(10.19/16, base + lo*cos - .098125*sin, 23./16 - hi*sin - .098125*cos,
+                                 14.54/16, base + hi*cos + .098125*sin, 23./16 - lo*sin + .098125*cos);
+        }
+        return launchPoses[tick] = new CabinWalls(.86, 2.2, .95, mast);
+    }
+    public static final CabinWalls DRAKKAR = new CabinWalls(1.56, 5.34, 1.05,
+        Shapes.box(-.15, 1.05, 0, .15, 5.46, .30));
+
+    public static final CabinWalls ROWBOAT = new CabinWalls(0.92, 2.1, 0.65);
+    public static final CabinWalls SLOOP = new CabinWalls(1.45, 4.5, 1.375,
+        Shapes.box(-.09, 1.375, 1.41, .09, 7.4375, 1.59));
+    private final List<VoxelShape> walkOpen, walkShut;
+
+    // DeckWalking already follows the floor profile. Only sweep obstacles above it.
+    public Vec3 walk(Vec3 feet, Entity walker, Vec3 delta, boolean doorOpen) {
+        return clipLocal(feet, walker, delta, doorOpen ? walkOpen : walkShut);
     }
 
     private static List<VoxelShape> coasterMasts() {
@@ -53,20 +90,31 @@ public final class CabinWalls {
         return List.copyOf(shapes);
     }
 
-    public static Vec3 clipCoasterMasts(Vec3 feet, Entity walker, Vec3 delta) {
-        return clipLocal(feet, walker, delta, COASTER_MASTS);
+    // The controller and the collision shapes must agree near the tapered ends.
+    private static double halfBeam(double beam, int strip) {
+        double mid = (strip + .5) / 8 - 1;
+        return beam * (1 - .82 * mid * mid);
     }
 
-    private CabinWalls(double beam, double length, double floor) {
+    static boolean supported(HullCollision.Hull hull, Vec3 point, double radius) {
+        double length = hull.halfLength();
+        if (Math.abs(point.z) > length || Math.abs(point.x) > hull.halfWidth()) return false;
+        int strip = Mth.clamp(Mth.floor(8 * (point.z / length + 1)), 0, 15);
+        return Math.abs(point.x) < halfBeam(hull.halfWidth(), strip) + radius;
+    }
+
+    private CabinWalls(double beam, double length, double floor, VoxelShape... obstacles) {
         ArrayList<VoxelShape> hull = new ArrayList<>();
 
         for (int i = 0; i < 16; i++) {
-            double mid = (i + 0.5) / 8.0 - 1.0;
-            double width = beam * (1.0 - 0.82 * mid * mid);
+            double width = halfBeam(beam, i);
             hull.add(Shapes.box(-width, -0.5, length * (i / 8.0 - 1.0), width, floor, length * ((i + 1) / 8.0 - 1.0)));
         }
 
-        this.decking = this.cabin = this.foremast = this.open = this.shut = List.copyOf(hull);
+        this.decking = this.cabin = List.copyOf(hull);
+        this.walkOpen = this.walkShut = List.of(obstacles);
+        hull.addAll(walkOpen);
+        this.foremast = this.open = this.shut = List.copyOf(hull);
     }
 
     private CabinWalls(double width, double aft, double front, double left, double right, double floor, double lintel, double roof) {
@@ -125,6 +173,12 @@ public final class CabinWalls {
         }
 
         this.foremast = List.copyOf(yard);
+        var obstacles = new ArrayList<>(panels.subList(0, hullStart));
+        obstacles.addAll(panels.subList(hullStart + decking.size(), panels.size()));
+        obstacles.addAll(masts);
+        this.walkOpen = List.copyOf(obstacles);
+        obstacles.add(door);
+        this.walkShut = List.copyOf(obstacles);
         panels.addAll(masts);
         this.open = List.copyOf(panels);
         panels.add(door);
@@ -147,6 +201,12 @@ public final class CabinWalls {
             };
             return this.clip(walker, ship, motion, completed, yardOffset);
         }
+    }
+
+    // Recheck headroom when a horizontal step raises the floor under a jumping player.
+    double rise(Vec3 feet, Entity walker, double amount, boolean doorOpen) {
+        return Shapes.collide(Axis.Y, walker.getDimensions(walker.getPose()).makeBoundingBox(feet),
+                doorOpen ? walkOpen : walkShut, amount);
     }
 
     private Vec3 clip(Entity walker, Entity ship, Vec3 motion, List<VoxelShape> panels, double yOffset) {

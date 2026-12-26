@@ -309,6 +309,8 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
         }
 
         pose.translate(0.0F, 0.32F, 0.0F);
+        float deployment = ship.sailDeployment(partial);
+        float sheetAngle = ship.windSheet(partial);
         float unit = 0.09375F;
         pose.scale(unit, unit, unit);
         boolean remote = ship.ready() && ShipVertices.distant(ship);
@@ -345,7 +347,7 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
             Vec3 top = new Vec3(0,57.7,1.55);
             HempLine.drawCurve(pose,buffers,last,top,.19,0,light,light,null,ship.wood());
             for (int side : new int[]{-1,1}) {
-                Vec3 yard = new Vec3(side*15,55.4,0).yRot(ship.windSheet(partial)*Mth.DEG_TO_RAD).add(0,0,1.6);
+                Vec3 yard = new Vec3(side*15,55.4,0).yRot(sheetAngle*Mth.DEG_TO_RAD).add(0,0,1.6);
                 HempLine.drawCurve(pose,buffers,top,yard,.18,.25,light,light,null,ship.wood());
             }
         }
@@ -360,9 +362,9 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
             if (ship.stage() == 0 == m.part.equals("yard_frame")
                 && (!m.part.startsWith("shield") || ship.hardware().installed(Integer.parseInt(m.part.substring(6))))
                 && m.stage <= ship.stage()
-                && (!m.part.equals("sheet") || !(ship.sailDeployment(partial) < 0.02F))) {
+                && (!m.part.equals("sheet") || !(deployment < 0.02F))) {
                 if (m.part.equals("sheet") && !remote) {
-                    float deployed=ship.sailDeployment(partial), angle=ship.windSheet(partial)*Mth.DEG_TO_RAD;
+                    float deployed=deployment, angle=sheetAngle*Mth.DEG_TO_RAD;
                     for(int sign:new int[]{-1,1}){
                         float x=sign*25.9F;
                         float billow=canvasTravelAt(x,3.55F,21.849998F,deployed,clothAge)*(.58F+pressure*.55F);
@@ -388,7 +390,7 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
                 pose.pushPose();
                 if (m.part.equals("trim_gear")) {
                     pose.translate(0,14.4,5);
-                    pose.mulPose(Axis.XP.rotationDegrees(ship.sailDeployment(partial)*720));
+                    pose.mulPose(Axis.XP.rotationDegrees(deployment*720));
                     pose.translate(0,-14.4,-5);
                 }
                 switch (m.part) {
@@ -409,9 +411,9 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
                     case "yard":
                     case "sail":
                         pose.translate(0.0, 54.8, 1.6);
-                        pose.mulPose(Axis.YP.rotationDegrees(ship.windSheet(partial)));
+                        pose.mulPose(Axis.YP.rotationDegrees(sheetAngle));
                         if (m.part.equals("sail")) {
-                            pose.scale(1.0F, 0.15F + 0.85F * ship.sailDeployment(partial), 1.0F);
+                            pose.scale(1.0F, 0.15F + 0.85F * deployment, 1.0F);
                         }
 
                         pose.translate(0.0, -54.8, -1.6);
@@ -426,7 +428,7 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
                 }
                 float[] v = m.vertices;
                 Pose matrix = pose.last();
-                float vScale = m.part.equals("sail") ? 0.15F + 0.85F * ship.sailDeployment(partial) : 1.0F;
+                float vScale = m.part.equals("sail") ? 0.15F + 0.85F * deployment : 1.0F;
 
                 if (!m.part.equals("sail") && !m.part.equals("sheet") && m.stage != 0) {
                     boolean head = m.stage == 1 && m.part.equals("fixed") && m.texture.endsWith("/oak_planks.png");
@@ -438,15 +440,15 @@ public final class DrakkarRenderer extends EntityRenderer<Drakkar> {
                     int n = i / 20 * 3;
                     boolean painted = paint != null && m.stage == 0 && Math.abs(batch.normals[n]) > 0.55 && v[i / 20 * 20 + 1] > 0.0F;
                     float travel = m.part.equals("sail")
-                        ? canvasTravelAt(v[i], v[i + 2], 54.8F - v[i + 1], ship.sailDeployment(partial), clothAge) * (.58F + pressure*.55F)
+                        ? canvasTravelAt(v[i], v[i + 2], 54.8F - v[i + 1], deployment, clothAge) * (.58F + pressure*.55F)
                         : 0.0F;
                     float x = v[i];
                     float y = v[i + 1] + travel * 0.18F;
                     float z = v[i + 2] + travel;
                     if (m.part.equals("sheet")) {
                         float t = Mth.clamp((y - 12.2F) / 20.75F, 0.0F, 1.0F);
-                        float deployed = ship.sailDeployment(partial);
-                        float angle = ship.windSheet(partial) * (float) (Math.PI / 180.0);
+                        float deployed = deployment;
+                        float angle = sheetAngle * (float) (Math.PI / 180.0);
                         float endX = Math.copySign(25.9F, x);
                         float endZ = 3.55F;
                         float billow = canvasTravelAt(endX, endZ, 21.849998F, deployed, clothAge) * (.58F + pressure*.55F);

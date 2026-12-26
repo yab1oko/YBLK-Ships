@@ -1,16 +1,11 @@
 package com.yab1oko.yblkships.gametest;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.logging.LogUtils;
 import com.yab1oko.yblkships.YblkShips;
 import com.yab1oko.yblkships.common.entity.YblkShipsEntities;
-import com.yab1oko.yblkships.common.entity.vehicle.RowboatEntity;
-import com.yab1oko.yblkships.common.entity.vehicle.SloopEntity;
 import com.yab1oko.yblkships.physics.HullCollision;
 import com.yab1oko.yblkships.physics.WindField;
 import com.yab1oko.yblkships.rowboat.YblkRowboat;
-import com.yab1oko.yblkships.util.VanillaWood;
-import com.yab1oko.yblkships.wind.Wind;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -21,9 +16,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -40,7 +33,7 @@ public final class ShipSpawnTests {
         batch = "raiderOcean"
     )
     public static void raiderOcean(GameTestHelper helper) {
-        RaiderCheck.ocean(helper, l -> ((EntityType)YblkShipsEntities.SLOOPS.get(VanillaWood.OAK).get()).create(l), ship -> ((SloopEntity)ship).openSlot(0));
+        RaiderCheck.ocean(helper, l -> YblkShipsEntities.RAIDER_SLOOP.get().create(l), ship -> ship);
     }
 
     @GameTest(
@@ -61,27 +54,12 @@ public final class ShipSpawnTests {
         template = "water_test"
     )
     public static void sailForces(GameTestHelper helper) {
-        final Wind[] wind = new Wind[1];
-        VanillaWood oak = VanillaWood.OAK;
-        var sloop = new SloopEntity((EntityType)YblkShipsEntities.SLOOPS.get(oak).get(), helper.getLevel(), oak) {
-            @Override
-            public Wind getWind() {
-                return wind[0];
+        for (float yaw : new float[]{180, -90, 0}) {
+            for (boolean main : new boolean[]{true, false}) {
+                Vec3 thrust = com.yab1oko.yblkships.physics.SailForces.thrust(0, yaw, .8F, Vec3.ZERO, 0, main, !main);
+                helper.assertTrue(thrust.z > 0, "No forward thrust for wind " + yaw + " main " + main);
             }
-        };
-        sloop.setYRot(0.0F);
-        sloop.setMainsailActive(true);
-        sloop.setMainsheetLength(45.0F);
-        sloop.setMainBoomRotation(30.0F);
-        wind[0] = new Wind(0.8F, 180.0F);
-        assertForward(helper, sloop, "direct headwind");
-        wind[0] = new Wind(0.8F, -90.0F);
-        assertForward(helper, sloop, "beam reach");
-        wind[0] = new Wind(0.8F, 0.0F);
-        assertForward(helper, sloop, "downwind");
-        sloop.setMainsailActive(false);
-        sloop.setJibsailActive(true);
-        assertForward(helper, sloop, "jib only");
+        }
         helper.succeed();
     }
 
@@ -91,7 +69,7 @@ public final class ShipSpawnTests {
     public static void hullBeforeBowHitsWall(GameTestHelper helper) {
         BlockPos origin = helper.absolutePos(new BlockPos(10, 2, 10));
         ServerLevel level = helper.getLevel();
-        SloopEntity ship = (SloopEntity)((EntityType)YblkShipsEntities.SLOOPS.get(VanillaWood.OAK).get()).create(level);
+        YblkRowboat ship = YblkShipsEntities.SAILING_SLOOP.get().create(level);
         ship.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0.0F, 0.0F);
         level.setBlockAndUpdate(origin.offset(0, 0, 5), Blocks.STONE.defaultBlockState());
         Vec3 forward = new Vec3(0.0, 0.0, 1.5);
@@ -105,7 +83,7 @@ public final class ShipSpawnTests {
 
         helper.assertTrue(beam == 1.0, "Rotated hull hit distant wall");
         ship.setYRot(0.0F);
-        SloopEntity second = (SloopEntity)((EntityType)YblkShipsEntities.SLOOPS.get(VanillaWood.OAK).get()).create(level);
+        YblkRowboat second = YblkShipsEntities.SAILING_SLOOP.get().create(level);
         second.moveTo(ship.getX() + 3.2, ship.getY(), ship.getZ(), 0.0F, 0.0F);
         level.addFreshEntity(second);
         Vec3 across = new Vec3(1.0, 0.0, 0.0);
@@ -126,13 +104,6 @@ public final class ShipSpawnTests {
         helper.assertTrue(Math.abs(Mth.wrapDegrees(daylight.yaw() - evening.yaw())) < 1.0F, "Sunset changed wind abruptly");
         helper.assertTrue(storm.speed() > evening.speed(), "Thunderstorm did not raise wind strength");
         helper.succeed();
-    }
-
-    private static void assertForward(GameTestHelper helper, SloopEntity ship, String scenario) {
-        float[] force = ship.getMainsailWindAngleAndForce();
-        double forward = force[1] * Math.cos(Math.toRadians(force[0]));
-        LogUtils.getLogger().info("Sloop forward thrust on {}: {}", scenario, forward);
-        helper.assertTrue(forward > 1.0E-4, "Expected forward thrust on " + scenario);
     }
 
     private static void checkCommand(GameTestHelper helper, String kind, Class<? extends Entity> type) {
@@ -156,9 +127,6 @@ public final class ShipSpawnTests {
                     type, search, e -> !(e instanceof YblkRowboat boat && boat.sloop() != kind.equals("sloop"))
                 );
                 helper.assertTrue(ships.size() == 1, "Expected one " + kind + " at " + water + ", got " + ships.size());
-                if (ships.get(0) instanceof RowboatEntity rowboat) {
-                    helper.assertTrue(rowboat.getOars() == RowboatEntity.Oars.TWO, "Spawned rowboat has no oars");
-                }
                 ships.get(0).discard();
             }
         );

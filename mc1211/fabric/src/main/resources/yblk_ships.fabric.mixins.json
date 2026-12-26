@@ -4,9 +4,7 @@
   "package": "com.yab1oko.yblkships.fabric.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "RowingArms",
-    "RowingCamera",
-    "FittingPicker"
+    "RowingArms"
   ],
   "injectors": {
     "defaultRequire": 1

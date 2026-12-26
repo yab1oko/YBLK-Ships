@@ -71,7 +71,7 @@ public final class CannonGeometry {
             return java.util.Arrays.stream(new Gson().fromJson(reader, DrakkarRenderer.Mesh[].class))
                 .map(DrakkarRenderer::bake).toArray(DrakkarRenderer.Batch[]::new);
         } catch (IOException ex) {
-            throw new IllegalStateException("Loading deck model", ex);
+            throw new IllegalStateException("Loading deck gun", ex);
         }
     }
 
@@ -79,7 +79,7 @@ public final class CannonGeometry {
         for (var batch : PARTS) {
             pose.pushPose();
             if (batch.mesh().part().equals("barrel")) {
-                // Coordinates are relative to the original ModelPart pivot.
+                // Trunnions sit seven pixels above the deck.
                 pose.translate(0, 17 / 16F, 0);
                 pose.mulPose(Axis.XP.rotation(rotation));
             }

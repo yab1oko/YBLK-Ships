@@ -86,28 +86,52 @@ public final class ShipAssembly {
         return buildingStack(player, hand, stack -> stack.is(material) || anySailColor && SailWool.accepts(stack.getItem(), material, true));
     }
 
+    public static boolean hasHammer(Player player) {
+        return player.getMainHandItem().is(BuiltInRegistries.ITEM.get(new ResourceLocation("yblk_ships", "shipwright_hammer")));
+    }
+
+    /** Only the main-hand action can pay for a step. Callers must never interpret
+     * an invalid payment as an empty-hand request to dismantle a frame. */
     public static ItemStack buildingStack(Player player, InteractionHand hand, Predicate<ItemStack> accepts) {
-        ItemStack held = player.getItemInHand(hand);
-        Item hammer = (Item)BuiltInRegistries.ITEM.get(new ResourceLocation("yblk_ships", "shipwright_hammer"));
-        if (!held.is(hammer)) {
-            return held;
-        } else {
-            ItemStack supplies = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-            if (supplies.isEmpty() || !accepts.test(supplies)) {
-                supplies = player.getInventory().items.stream().filter(stack -> !stack.isEmpty() && accepts.test(stack)).findFirst().orElse(ItemStack.EMPTY);
-            }
-
-            if (supplies.isEmpty()) {
-                return held;
-            } else {
-                if (!player.level().isClientSide) {
-                    player.swing(hand, true);
-                    player.level().playSound(null, player.blockPosition(), SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.8F, 0.9F);
-                }
-
-                return supplies;
-            }
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator() || !hasHammer(player)) {
+            return ItemStack.EMPTY;
         }
+        ItemStack supplies = player.getOffhandItem();
+        if (supplies.isEmpty() || !accepts.test(supplies)) return ItemStack.EMPTY;
+        if (!player.level().isClientSide) {
+            player.swing(hand, true);
+            player.level().playSound(null, player.blockPosition(), SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.8F, 0.9F);
+        }
+        return supplies;
+    }
+
+    public static InteractionResult missingTools(Player player) {
+        if (!player.level().isClientSide) {
+            player.displayClientMessage(Component.translatable("ship.yblk_ships.build_hands"), true);
+        }
+        // Consume the click on both sides so a rejected plank cannot be placed as a block.
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /** Planking works directly from the hand. Fittings and manual launch supplies
+     * still follow the shipwright's hammer rules. Never search the inventory. */
+    public static ItemStack frameStack(Player player, InteractionHand hand, Predicate<ItemStack> accepts) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator()) return ItemStack.EMPTY;
+        ItemStack main = player.getMainHandItem();
+        if (hasHammer(player)) return buildingStack(player, hand, accepts);
+        ItemStack boards = main.isEmpty() ? player.getOffhandItem() : main;
+        return boards.is(net.minecraft.tags.ItemTags.PLANKS) && accepts.test(boards) ? boards : ItemStack.EMPTY;
+    }
+
+    public static InteractionResult rejectedFrame(Player player) {
+        if (hasHammer(player) || player.getMainHandItem().is(net.minecraft.tags.ItemTags.PLANKS)
+                || player.getOffhandItem().is(net.minecraft.tags.ItemTags.PLANKS)) {
+            if (!player.level().isClientSide) {
+                player.displayClientMessage(Component.translatable("ship.yblk_ships.frame_boards"), true);
+            }
+            return InteractionResult.sidedSuccess(player.level().isClientSide);
+        }
+        return InteractionResult.PASS;
     }
 
     public InteractionResult build(Player player, InteractionHand hand) {
@@ -121,6 +145,7 @@ public final class ShipAssembly {
             int paid = this.paid();
             Item material = this.nextMaterial(stage);
             ItemStack held = buildingStack(player, hand, material, this.materialStep(stage) == 3 && paid == 0);
+            if (held.isEmpty()) return missingTools(player);
             int cost = this.cost(stage);
             if (this.materialStep(stage) == 3 ? SailWool.accepts(held.getItem(), material, paid == 0) : held.is(material)) {
                 if (this.materialStep(stage) == 3 && paid == 0) {

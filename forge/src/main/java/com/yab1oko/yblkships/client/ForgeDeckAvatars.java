@@ -105,6 +105,9 @@ public final class ForgeDeckAvatars {
 
     @SubscribeEvent
     public static void renderLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            PlanScreen.project(event.getPoseStack());
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             SeaView.foam(event.getPoseStack(),event.getPartialTick());
             Gunnery.render(event.getPoseStack(), event.getPartialTick());

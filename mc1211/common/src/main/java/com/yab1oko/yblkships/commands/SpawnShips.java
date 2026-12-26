@@ -37,6 +37,15 @@ public final class SpawnShips {
         Function<ServerLevel, Entity> sloop,
         Function<ServerLevel, Entity> raider
     ) {
+        dispatcher.register(Commands.literal("shipplan").then(Commands.argument("page",
+            com.mojang.brigadier.arguments.IntegerArgumentType.integer(-1,23))
+            .then(Commands.argument("anchor",net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                .executes(ctx -> com.yab1oko.yblkships.shipyard.PlanBook.pin(ctx.getSource().getPlayerOrException(),
+                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"page"),
+                    net.minecraft.commands.arguments.coordinates.BlockPosArgument.getBlockPos(ctx,"anchor"))))
+            .executes(ctx ->
+                com.yab1oko.yblkships.shipyard.PlanBook.select(ctx.getSource().getPlayerOrException(),
+                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx,"page")))));
         dispatcher.register(
             (LiteralArgumentBuilder)Commands.literal("leavecabin")
                 .executes(ctx -> Cabins.leave(((CommandSourceStack)ctx.getSource()).getPlayerOrException()) ? 1 : 0)

@@ -1,6 +1,5 @@
 package com.yab1oko.yblkships.network;
 
-import com.yab1oko.yblkships.common.entity.vehicle.AbstractYblkBoatEntity;
 import com.yab1oko.yblkships.drakkar.Brig;
 import com.yab1oko.yblkships.drakkar.Coaster;
 import com.yab1oko.yblkships.drakkar.Drakkar;
@@ -18,9 +17,7 @@ public record DeckKeys(int shipId, int keys) {
     }
 
     void apply(ServerPlayer sender) {
-        if (sender != null && sender.level().getEntity(this.shipId) instanceof AbstractYblkBoatEntity boat) {
-            boat.deck.input(sender, this.keys);
-        } else if (sender != null && sender.level().getEntity(this.shipId) instanceof FishingLaunch launch) {
+        if (sender != null && sender.level().getEntity(this.shipId) instanceof FishingLaunch launch) {
             launch.deck.input(sender, this.keys);
         } else if (sender != null && sender.level().getEntity(this.shipId) instanceof Drakkar d) {
             d.deck.input(sender, this.keys);

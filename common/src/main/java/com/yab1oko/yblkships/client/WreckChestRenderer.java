@@ -18,33 +18,66 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
     private final ItemRenderer items;
+    private final EntityRendererProvider.Context context;
+    private final HullGrowthRenderer[] coats=new HullGrowthRenderer[7];
+    private HullGrowthRenderer coat(int hull) {
+        if(coats[hull]==null)coats[hull]=new HullGrowthRenderer(context,switch(hull) {
+            case 1->"rowboat"; case 2->"sloop"; case 3->"drakkar"; case 4->"coaster";
+            case 5->"brig"; default->"fishing_launch";
+        });
+        return coats[hull];
+    }
     private static final ResourceLocation[] WOOL = java.util.Arrays.stream(net.minecraft.world.item.DyeColor.values())
         .map(color->new ResourceLocation("block/"+color.getName()+"_wool")).toArray(ResourceLocation[]::new);
     private static final java.util.Map<String,ResourceLocation> PLANKS = new java.util.HashMap<>();
 
     public WreckChestRenderer(EntityRendererProvider.Context context) {
         super(context);
+        this.context=context;
         items = context.getItemRenderer();
     }
 
     @Override public void render(WreckChest entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (entity.hull()>0) {
+            pose.pushPose();
+            float sink=entity.burial(partial);
+            pose.translate(0,-sink*6,0);
+            pose.mulPose(Axis.XP.rotationDegrees(sink*8));
+            renderHull(entity,yaw,pose,buffers,light);
+            pose.popPose();
+            return;
+        }
         if (entity.debris()) {
             renderFragments(entity, partial, pose, buffers, light);
             return;
         }
         double wave = (entity.tickCount + partial) * .115 + entity.getId();
         pose.pushPose();
-        pose.translate(0, .48 + .075 * Math.sin(wave), 0);
+        float sink=entity.burial(partial);
+        pose.translate(0, .48 + .075 * Math.sin(wave)-sink*3, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(sink*57));
+        pose.scale(1-sink,1-sink,1-sink);
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        pose.mulPose(Axis.ZP.rotationDegrees(11 + (float)Math.sin(wave * .8) * 5));
-        pose.mulPose(Axis.XP.rotationDegrees((float)Math.cos(wave) * 4));
-        items.renderStatic(entity.display(), ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
+        var cargo=entity.display();
+        pose.mulPose(Axis.ZP.rotationDegrees(7+(float)Math.sin(wave*.8)*4));
+        pose.mulPose(Axis.XP.rotationDegrees((float)Math.cos(wave)*4));
+        if(cargo.is(net.minecraft.world.item.Items.BREWING_STAND)) {
+            // The inventory icon is flat. Use the same model as the mounted station.
+            pose.translate(-.5,-.5,-.5);
+            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
+                net.minecraft.world.level.block.Blocks.BREWING_STAND.defaultBlockState(),pose,buffers,light,OverlayTexture.NO_OVERLAY);
+        } else items.renderStatic(cargo,ItemDisplayContext.NONE,light,OverlayTexture.NO_OVERLAY,pose,buffers,entity.level(),entity.getId());
         pose.popPose();
         super.render(entity, yaw, partial, pose, buffers, light);
     }
 
     @Override public boolean shouldRender(WreckChest entity, net.minecraft.client.renderer.culling.Frustum camera,
                                           double x, double y, double z) {
+        if (entity.hull()>0) {
+            int radius=switch(entity.hull()){case 5 -> 12; case 4 -> 10; case 2,3 -> 7; default -> 4;};
+            int limit=Math.min(56,24+radius*3);
+            return entity.distanceToSqr(x,y,z)<limit*limit && camera.isVisible(entity.getBoundingBox().inflate(radius,5,radius));
+        }
         if (entity.debris()) return entity.distanceToSqr(x,y,z) < 48*48
             && camera.isVisible(entity.getBoundingBox().inflate(12, 1, 12));
         return super.shouldRender(entity, camera, x, y, z);
@@ -52,9 +85,73 @@ public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
 
     private final java.util.Map<WreckChest, DebrisDrift> drift = new java.util.WeakHashMap<>();
 
+    private final java.util.Map<Integer,WreckMesh> wrecks = new java.util.HashMap<>();
+
+    private void renderHull(WreckChest entity,float yaw,PoseStack pose,MultiBufferSource buffers,int light) {
+        double d2=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(entity.position());
+        wrecks.computeIfAbsent(entity.hull(), key ->
+            new WreckMesh(Minecraft.getInstance().getResourceManager(),key))
+            .draw(entity,yaw,pose,buffers,light,d2>22*22,entity.natural()&&d2<22*22?coat(entity.hull()):null);
+        if(entity.natural() && d2<21*21)seabed(entity,yaw,pose,buffers,light);
+        if(entity.natural()) {
+            return; // The generated chest is an actual block.
+        }
+        pose.pushPose();
+        pose.translate(0,.37,0);
+        pose.scale(.94F,.94F,.94F);
+        items.renderStatic(entity.display(),ItemDisplayContext.NONE,light,OverlayTexture.NO_OVERLAY,pose,buffers,entity.level(),entity.getId());
+        pose.popPose();
+    }
+
+    private record Prop(double x,double y,double z,float yaw,net.minecraft.world.level.block.Block block){}
+    private record Bed(long refresh,net.minecraft.core.BlockPos origin,java.util.List<Prop> props){}
+    private final java.util.Map<WreckChest,Bed> beds=new java.util.WeakHashMap<>();
+
+    private static Bed survey(WreckChest entity,float yaw) {
+        var level=entity.level();
+        var props=new java.util.ArrayList<Prop>();
+        long seed=entity.getUUID().getLeastSignificantBits();
+        double a=Math.toRadians(yaw),cos=Math.cos(a),sin=Math.sin(a);
+        boolean big=entity.hull()==4||entity.hull()==5;
+        int count=big?6:entity.hull()==1?2:4;
+        double reach=big?9:entity.hull()==1?2:4;
+        for(int i=0;i<count;i++){
+            if(i%3==0)continue;
+            int side=(i%2==0?1:-1);
+            double x=side*((big?3.5:1.55)+((seed>>(i*3))&3)*.35);
+            double z=((i+.5)/count-.5)*reach;
+            var at=net.minecraft.core.BlockPos.containing(entity.getX()+x*cos-z*sin,entity.getY(),entity.getZ()+x*sin+z*cos);
+            if(!level.hasChunkAt(at)) continue;
+            for(int j=0;j<3&&level.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.WATER);j++)at=at.below();
+            if(!level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.WATER)
+                    ||!level.getBlockState(at.below()).isSolidRender(level,at.below()))continue;
+            var block=net.minecraft.world.level.block.Blocks.SEAGRASS;
+            props.add(new Prop(at.getX()+.5-entity.getX(),at.getY()-entity.getY(),at.getZ()+.5-entity.getZ(),
+                yaw+((seed>>(i+11))&127)-64,block));
+        }
+        return new Bed(level.getGameTime()+28+(entity.getId()&15),entity.blockPosition(),props);
+    }
+
+    private void seabed(WreckChest entity,float yaw,PoseStack pose,MultiBufferSource buffers,int light) {
+        var bed=beds.get(entity);
+        if (bed==null || bed.refresh()<=entity.level().getGameTime() || !bed.origin().equals(entity.blockPosition())) {
+            bed=survey(entity,yaw);
+            beds.put(entity,bed);
+        }
+        var renderer=Minecraft.getInstance().getBlockRenderer();
+        for(var p:bed.props()){
+            pose.pushPose();
+            pose.translate(p.x(),p.y(),p.z());
+            pose.mulPose(Axis.YP.rotationDegrees(p.yaw()));
+            pose.translate(-.5,0,-.5);
+            renderer.renderSingleBlock(p.block().defaultBlockState(),pose,buffers,light,OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
     private void renderFragments(WreckChest field, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         double age = Math.max(0, field.level().getGameTime() - field.debrisStart() + partial);
-        double spread = .3 + .7 * (1 - Math.exp(-age / 14));
+        double spread = DebrisDrift.spread(age);
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         var out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         DebrisDrift water = drift.get(field);
@@ -62,12 +159,22 @@ public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
             water = new DebrisDrift(field);
             drift.put(field, water);
         }
-        water.update(field, Math.floor(age));
+        double d2=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(field.position());
+        double distance=Math.sqrt(d2);
+        if(distance<18)water.update(field, Math.floor(age));
+        double splash=.13*Math.exp(-age/9);
         float[] dye = field.paint() >= 0 ? net.minecraft.world.item.DyeColor.byId(field.paint()).getTextureDiffuseColors() : null;
         var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
         var timber=atlas.apply(PLANKS.computeIfAbsent(field.timber(),name->new ResourceLocation("block/"+name+"_planks")));
         // The extra particles share the wreck marker, including its despawn clock.
         for (int i = 0; i < water.pieces.length; i++) {
+            // Keep a mix of cloth, boards and chips at every distance. An even
+            // stride used to hide every scrap of cloth at the same time.
+            int rank=(i^(i>>3))&7;
+            double limit=i%8==0 ? 40 : i%16==1 ? (i%32==1?40:26)
+                : rank==0?38:rank<2?30:rank<4?19:12;
+            double fade=1-(limit+(i*7%5)-distance)/3;
+            if(fade>=1)continue;
             double left = (i % WreckChest.WAVES + 1) * WreckChest.MINUTE - age - (i * 13 % 34);
             if (left <= 0) continue;
             double sink = Math.max(0, 1 - left / 80);
@@ -83,7 +190,7 @@ public final class WreckChestRenderer extends EntityRenderer<WreckChest> {
             boolean chip = !fabric && !board;
             double bob = Math.sin(age*.105 + i);
             pose.pushPose();
-            pose.translate(x, (chip ? .023 + .009*bob : .014 + .026*bob) - sink*sink*1.35, z);
+            pose.translate(x, splash - Math.max(0,fade)*.36 + (chip ? .023 + .009*bob : .014 + .026*bob) - sink*sink*1.35, z);
             pose.mulPose(Axis.YP.rotation((float)(angle + i*.79 + .1*bob)));
             pose.mulPose(Axis.ZP.rotation((float)(.09*bob + sink*.85)));
             pose.mulPose(Axis.XP.rotation((float)(.1*Math.cos(age*.085+i))));

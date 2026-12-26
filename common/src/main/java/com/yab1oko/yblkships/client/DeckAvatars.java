@@ -19,8 +19,9 @@ public final class DeckAvatars {
         return id==null ? null : viewer.level().getEntity(id);
     }
 
-    /** The deck contact will drive this mob's walk cycle at the end of the tick. */
+    /** Deck walkers animate once per tick from displacement relative to the hull. */
     public static boolean controlsStride(Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.player.Player) return support(entity) != null;
         return entity instanceof net.minecraft.world.entity.Mob mob && supports.containsKey(mob)
                 && CrewFacing.sailor(mob);
     }

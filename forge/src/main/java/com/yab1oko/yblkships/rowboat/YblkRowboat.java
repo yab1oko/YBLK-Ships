@@ -592,8 +592,8 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
         if (!level().isClientSide) {
             growth.tick();
             if (hitCooldown > 0) hitCooldown--;
+            deck.acquire();
             if (sloop && !(this instanceof RaiderSloop)) {
-                deck.acquire();
                 boolean crew = autonomous || getPassengers().stream().anyMatch(e -> e instanceof Player)
                     || level().players().stream().anyMatch(p -> !p.isSpectator() && p.isAlive()
                         && p instanceof net.minecraft.server.level.ServerPlayer sp && deck.carries(sp));
@@ -629,7 +629,7 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
         oldRudder = rudder;
         rudder = Mth.approach(rudder, Mth.clamp(Mth.wrapDegrees(getYRot()-lastHeading)/2F, -1F, 1F), .2F);
         lastHeading = getYRot();
-        if (!level().isClientSide && sloop && !(this instanceof RaiderSloop)) deck.advance();
+        if (!level().isClientSide) deck.advance();
         if (!autonomous && !anchorHolding() && this.sloop && !(this instanceof RaiderSloop) && (this.sailSet() || this.jibSet()) && this.isControlledByLocalInstance() && this.isInWater()) {
             WindField wind = DimensionWind.sample(this.level(), this.blockPosition());
             float trim = Mth.sin((wind.yaw() - this.getYRot()) * (float) (Math.PI / 180.0)) * Math.min(22.0F, wind.speed() * 22.0F);
@@ -664,7 +664,6 @@ public class YblkRowboat extends Boat implements com.yab1oko.yblkships.drakkar.H
                     this.bays[i].wreck(i == seatCount() && !replacedHold);
                 }
             }
-            if (!flag().isEmpty()) spawnAtLocation(flag().copy());
             this.hardware.drop();
         }
 

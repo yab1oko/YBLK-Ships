@@ -64,19 +64,20 @@ public class FlatBoatFrameBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        // Consume the click on both sides so offhand planks cannot place a block during undo.
-        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()) {
-            if (FrameProgress.undo(level, pos, player) || this.getFrame(player.getOffhandItem().getItem()) != null) {
+        if (hand != InteractionHand.MAIN_HAND || !player.mayBuild() || player.isSpectator()) return InteractionResult.PASS;
+        if (player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()) {
+            if (FrameProgress.undo(level, pos, player)) {
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
         }
         Item pending = FrameProgress.pending(level, pos);
-        ItemStack heldStack = ShipAssembly.buildingStack(
+        ItemStack heldStack = ShipAssembly.frameStack(
             player,
             hand,
             stack -> this.getFrame(stack.getItem()) != null && (pending == null || stack.is(pending))
         );
+        if (heldStack.isEmpty()) return ShipAssembly.rejectedFrame(player);
         BoatFrame frameBlock = this.getFrame(heldStack.getItem());
         if (frameBlock == null) {
             return InteractionResult.PASS;
@@ -116,7 +117,7 @@ public class FlatBoatFrameBlock extends Block implements SimpleWaterloggedBlock 
     @Nullable
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
-        return (BlockState)this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER);
+        return com.yab1oko.yblkships.shipyard.PlanBook.snap(context, (BlockState)this.defaultBlockState().setValue(WATERLOGGED, fluidState.getType() == Fluids.WATER));
     }
 
     public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {

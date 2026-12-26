@@ -8,6 +8,7 @@ import com.yab1oko.yblkships.physics.HullGrowth;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import net.minecraft.world.entity.Entity;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
@@ -24,10 +25,10 @@ public final class HullGrowthRenderer {
     private final float[][] coat;
     private final float[][] shells;
     private final float[][] coatNormals;
-    private final Map<HullGrowth, HullGrowthRenderer.Shell[][]> colonies = new WeakHashMap<>();
+    private final Map<Entity, HullGrowthRenderer.Shell[][]> colonies = new WeakHashMap<>();
     private static final int SHELL_FLOATS = 336;
 
-    private HullGrowthRenderer.Shell[][] layout(HullGrowth growth) {
+    private HullGrowthRenderer.Shell[][] layout(Entity hull) {
         HullGrowthRenderer.Shell[][] sites = new HullGrowthRenderer.Shell[this.shells.length][];
 
         for (int site = 0; site < sites.length; site++) {
@@ -42,8 +43,8 @@ public final class HullGrowthRenderer {
                 cz += model[k * 16 + 2] / 6.0F;
             }
 
-            Random rng = new Random(~growth.colonySeed(site));
-            int count = growth.population(site);
+            Random rng = new Random(~HullGrowth.colonySeed(hull.getUUID(),site));
+            int count = HullGrowth.population(hull.getUUID(),site);
             ArrayList<HullGrowthRenderer.Shell> positions = new ArrayList<>();
 
             for (int tries = 0; positions.size() < count && tries < 600; tries++) {
@@ -184,11 +185,18 @@ public final class HullGrowthRenderer {
     }
 
     public void draw(HullGrowth growth, String wood, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        int stage = Integer.bitCount(growth.moss());
+        draw(growth.hull(), Integer.bitCount(growth.moss()), growth.shells(), wood, yaw, partial, pose, buffers, light);
+    }
+
+    void drawEncrusted(Entity hull, String wood, PoseStack pose, MultiBufferSource buffers, int light) {
+        draw(hull, HullGrowth.PATCHES, (1<<HullGrowth.PATCHES)-1, wood, 0, 0, pose, buffers, light);
+    }
+
+    private void draw(Entity hull, int stage, int mask, String wood, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         if (stage != 0) {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-            if (growth.hull() instanceof net.minecraft.world.entity.vehicle.Boat boat && !(boat instanceof com.yab1oko.yblkships.rowboat.YblkRowboat))
+            if (hull instanceof net.minecraft.world.entity.vehicle.Boat boat && !(boat instanceof com.yab1oko.yblkships.rowboat.YblkRowboat))
                 SeaMotion.apply(boat, partial, pose);
             VertexConsumer moss = buffers.getBuffer(brig ? WaterlineMoss.layer(stage) : COATS[stage - 1]);
 
@@ -218,9 +226,8 @@ public final class HullGrowthRenderer {
                 }
             }
 
-            int mask = growth.shells();
-            if (mask != 0 && !ShipVertices.distant(growth.hull())) {
-                Shell[][] sites = colonies.computeIfAbsent(growth, this::layout);
+            if (mask != 0 && !ShipVertices.distant(hull)) {
+                Shell[][] sites = colonies.computeIfAbsent(hull, this::layout);
                 VertexConsumer shell = buffers.getBuffer(SHELL);
                 var matrix = pose.last();
                 for (int i = 0; i < shells.length; i++) {

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "yblk_ships:sunken_fleet",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 12,
+    "salt": 19073121
+  }
+}

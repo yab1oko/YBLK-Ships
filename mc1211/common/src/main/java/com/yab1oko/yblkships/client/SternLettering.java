@@ -27,7 +27,7 @@ public final class SternLettering {
     // Width includes both finials. Coordinates are in blocks in the hull's local frame.
     private record Plaque(double x, double y, double z, float width, float turn, float slope) {}
     private static final Plaque BRIG = new Plaque(0, 2.11, -9.282, 2.45F, 180, 0);
-    private static final Plaque COASTER = new Plaque(0, 3.015, -5.915, 1.65F, 180, 0);
+    private static final Plaque COASTER = new Plaque(0, 2.90, -5.90, 1.65F, 180, 0);
     private static final Plaque LAUNCH = new Plaque(0, 1.035, -2.226, .91F, 180, 0);
     private static final Plaque SLOOP = new Plaque(.595, 1.41, -4.257, .59F, 180, 0);
     private static final Plaque DINGHY = new Plaque(0, .49, -1.33, 1.08F, 180, 0);
@@ -35,7 +35,7 @@ public final class SternLettering {
     private static final Plaque PORT = new Plaque(-1.151, 1.10, .9375, .60F, -90, 27.11F);
 
     public static void draw(Boat ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (!ship.hasCustomName()) return;
+        if (!ship.hasCustomName() || (ship instanceof Coaster coaster && !coaster.assembly().ready())) return;
         String text = ShipNames.limit(ship.getCustomName().getString());
         Font font = Minecraft.getInstance().font;
         int width = font.width(text);

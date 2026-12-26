@@ -36,24 +36,24 @@ final class CrewFacing {
     }
 
     void walk(Mob mob, Entity ship, Vec3 step) {
-        if (!sailor(mob)) return;
-        Pose pose = poses.computeIfAbsent(mob, m -> new Pose(m.yBodyRot));
+        if (!mob.isAlive()) return;
+        Pose pose = poses.computeIfAbsent(mob, m -> new Pose(m.yBodyRotO));
         pose.post = null;
-        var target = ship instanceof Brig brig && brig.raider() ? CrewPost.opponent(brig, mob) : CrewDiplomacy.focus(mob);
+        // Only crew members have replicated combat orders. Ordinary walkers
+        // get their direction from the same deck contact as their footfalls.
+        var target = !sailor(mob) ? null : ship instanceof Brig brig && brig.raider()
+                ? CrewPost.opponent(brig, mob) : CrewDiplomacy.focus(mob);
         if (target != null) {
             Vec3 delta = target.position().subtract(mob.position());
             // Recoil is not a request to face away from the opponent. At
             // contact range the bearing itself becomes ill-conditioned.
             float focus = delta.horizontalDistanceSqr() > .36 ? bearing(delta) : pose.body;
             float facing = Math.abs(Mth.wrapDegrees(focus - pose.body)) > 12 ? focus : pose.body;
+            pose.hasCourse = false;
             pose.apply(mob, ship, facing, focus, 7, 42);
             return;
         }
-        boolean striding = step.horizontalDistanceSqr() > .0016;
-        float desired = striding ? bearing(step) : mob.yHeadRot;
-        // Hold the feet during small glances and while standing against a rail.
-        if (!striding && Math.abs(Mth.wrapDegrees(desired - pose.body)) < 46) desired = pose.body;
-        pose.apply(mob, ship, desired, mob.yHeadRot, striding ? 10 : 6, 48);
+        pose.walk(mob, ship, step);
     }
 
     void tick(ClientLevel level) {
@@ -116,7 +116,7 @@ final class CrewFacing {
             if (mob.isRemoved() || mob.level() != level || !mob.isAlive()) return true;
             if (pose.tick == mob.tickCount) return false;
             // A dismount and the first deck position can arrive on different ticks.
-            if (mob.isPassenger() || mob.tickCount - pose.tick > 3) return true;
+            if (!sailor(mob) || mob.isPassenger() || mob.tickCount - pose.tick > 3) return true;
             pose.hold(mob);
             return false;
         });
@@ -131,6 +131,38 @@ final class CrewFacing {
         float body, head, pitch, heading, rate;
         Vec3 post;
         Pose(float facing) { body = head = facing; }
+
+        // Preserve the last heading relative to the deck between packets.
+        // Do not feed a vanilla look goal back into the direction of travel.
+        float course;
+        int lastStep;
+        boolean hasCourse;
+
+        void walk(Mob mob, Entity ship, Vec3 step) {
+            float yaw = ship.getYRot();
+            if (vessel != ship.getId() || !hasCourse) {
+                course = Mth.wrapDegrees(body - yaw);
+                lastStep = mob.tickCount - 4;
+                hasCourse = true;
+            }
+            if (step.horizontalDistanceSqr() >= .0004) {
+                course = Mth.wrapDegrees(bearing(step) - yaw);
+                lastStep = mob.tickCount;
+            }
+            float desired = yaw + course;
+            // Suppress short-lived AI corrections while braking. Ease back into
+            // vanilla glances only after the contact has actually settled.
+            int idle = mob.tickCount - lastStep;
+            float look = desired;
+            if (idle > 5) {
+                float offset = Mth.wrapDegrees(mob.yHeadRot - desired);
+                if (Math.abs(offset) < 135)
+                    look += Mth.clamp(offset, -35, 35) * Math.min(1F, (idle - 5) / 10F);
+                float diff = Mth.wrapDegrees(look - head);
+                look = Math.abs(diff) <= 2 ? head : head + diff * .18F;
+            }
+            apply(mob, ship, desired, look, 12, 35);
+        }
 
         void hold(Mob mob) {
             // Vanilla starts interpolating the dismount up to three ticks
@@ -157,13 +189,15 @@ final class CrewFacing {
             float drift = vessel == ship.getId() ? Mth.clamp(Mth.wrapDegrees(ship.getYRot() - heading), -3, 3) : 0;
             heading = ship.getYRot();
             vessel = ship.getId();
-            if (tick < 0 && mob.tickCount < 4) body = head = desired;
+            if (!hasCourse && tick < 0 && mob.tickCount < 4) body = head = desired;
             tick = mob.tickCount;
             float oldBody = body, oldHead = head, oldPitch = pitch;
             body += drift;
             float delta = Mth.wrapDegrees(desired - body);
             // At the 180-degree seam, tiny network corrections must not reverse the turn.
             if (Math.abs(delta) > 155 && rate * delta < 0) delta = Math.copySign(360 - Math.abs(delta), rate);
+            if (mob.isPassenger()) hasCourse = false;
+            if (hasCourse && rate * delta < 0) rate = 0;
             rate = Mth.approach(rate, Mth.clamp(delta * .3F, -limit, limit), 1.8F);
             if (rate * delta >= 0 && Math.abs(rate) > Math.abs(delta)) rate = delta;
             body += rate;
@@ -175,8 +209,10 @@ final class CrewFacing {
                 float diff = Mth.wrapDegrees(glance - old);
                 glance = Math.abs(diff) <= 4 ? old : old + diff * .15F;
             }
-            head = Mth.approachDegrees(head + drift, body + glance, posted ? 3 : 9);
-            head = body + Mth.clamp(Mth.wrapDegrees(head - body), -54, 54);
+            boolean resting = hasCourse && mob.tickCount - lastStep > 5;
+            head = Mth.approachDegrees(head + drift, body + glance, posted || resting ? 3 : 9);
+            int maxNeck = hasCourse ? 45 : 54;
+            head = body + Mth.clamp(Mth.wrapDegrees(head - body), -maxNeck, maxNeck);
             float aim = posted ? Mth.clamp(mob.getXRot(), -12, 16) : Mth.clamp(mob.getXRot(), -35, 38);
             pitch = Mth.approach(pitch, aim, posted ? 1 : 4);
             mob.yBodyRotO = oldBody;

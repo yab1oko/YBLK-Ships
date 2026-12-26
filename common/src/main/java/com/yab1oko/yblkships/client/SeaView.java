@@ -26,6 +26,7 @@ public final class SeaView {
     public static void tick(Minecraft mc, java.util.function.Predicate<String> installed) {
         WakeMode mode = WakeMode.current(installed);
         if (mode != WakeMode.FOAM || ViewOptions.water==0 || mc.level==null) SurfaceWake.clear();
+        else SurfaceWake.prune(mc.level);
         OarRipples.tick(mc,mode);
         if (mc.level!=null && mc.player!=null && !mc.isPaused()) ShipAmbience.tick(mc);
         if (mode == WakeMode.EXTERNAL) return;

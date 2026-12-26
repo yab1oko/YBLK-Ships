@@ -161,10 +161,10 @@ public final class ShipHardware {
         if (this.ship instanceof Brig) {
             // Keep the boarding ladder slots stable. The third ladder is bolted to the cabin front.
             return List.of(new Vec3(-3.70, -0.50, 1.0), new Vec3(3.70, -0.50, 1.0),
-                new Vec3(-1.21, 1.55, -6.02));
+                new Vec3(-1.53125, 1.55, -5.875));
         } else {
             return this.ship instanceof Coaster
-                ? List.of(new Vec3(-3.52, -0.22, 1.52), new Vec3(3.52, -0.22, 1.52), new Vec3(-1.3125, 1.925F, -2.48))
+                ? List.of(new Vec3(-3.52, -0.22, 1.52), new Vec3(3.52, -0.22, 1.52), new Vec3(-1.53125, 1.925F, -2.48))
                 : List.of();
         }
     }
@@ -833,23 +833,35 @@ public final class ShipHardware {
 
     public void drop() {
         WreckChest.scatter(ship);
-        for (Line line : lines()) release(line, true);
-        Rigging.drop(ship, this);
-
-        for (int i = 0; i < this.slots.size(); i++) {
-            if (this.loaded(i)) {
-                this.ship.spawnAtLocation(this.roundItem());
+        var gear=new net.minecraft.world.SimpleContainer(27);
+        // Keep fittings together. Installed slots, loaded rounds and lines can all be
+        // present on the same vessel, so flush a full crate before accepting more.
+        java.util.function.Consumer<ItemStack> pack = stack -> {
+            if(stack.isEmpty())return;
+            ItemStack extra=gear.addItem(stack.copy());
+            if(!extra.isEmpty()) {
+                WreckChest.salvageHold(ship,gear);
+                gear.setItem(0,extra);
             }
+        };
+        for(Line line:lines()) {
+            if(line.paid())pack.accept(new ItemStack(Items.LEAD));
+            release(line,false);
         }
-
-        for (EntityDataAccessor<ItemStack> slot : this.slots) {
-            ItemStack stack = (ItemStack)this.ship.getEntityData().get(slot);
-            if (!stack.isEmpty()) {
-                this.ship.spawnAtLocation(stack.copy());
-            }
-
-            this.ship.getEntityData().set(slot, ItemStack.EMPTY);
+        Rigging.pack(this,pack);
+        if(ship instanceof WoodenShip vessel) {
+            pack.accept(vessel.flag(false));
+            pack.accept(vessel.flag(true));
         }
+        if(ship instanceof Coaster coaster)pack.accept(coaster.bed());
+        if(ship instanceof com.yab1oko.yblkships.rowboat.YblkRowboat boat)pack.accept(boat.flag());
+        for(int i=0;i<slots.size();i++) {
+            if(loaded(i))pack.accept(new ItemStack(roundItem()));
+            var slot=slots.get(i);
+            pack.accept(ship.getEntityData().get(slot));
+            ship.getEntityData().set(slot,ItemStack.EMPTY);
+        }
+        WreckChest.salvageHold(ship,gear);
     }
 
     public interface Owner {

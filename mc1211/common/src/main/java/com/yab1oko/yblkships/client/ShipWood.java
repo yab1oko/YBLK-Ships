@@ -14,7 +14,11 @@ final class ShipWood {
         for (VanillaWood wood : VanillaWood.values()) {
             String name = wood.getSerializedName();
             String trunk = name + (wood == VanillaWood.BAMBOO ? "_block" : wood.withstandsLava() ? "_stem" : "_log");
-            PALETTES.put(wood, Map.of(
+            var palette = new java.util.HashMap<ResourceLocation, ResourceLocation>(Map.of(
+                block("spruce_planks"), block(name + "_planks"),
+                block("stripped_spruce_log"), block("stripped_" + trunk),
+                block("stripped_dark_oak_log"), block("stripped_" + trunk),
+                block("stripped_oak_log_top"), block("stripped_" + trunk + "_top"),
                 block("oak_planks"), block(name + "_planks"),
                 block("oak_log"), block(trunk),
                 block("stripped_oak_log"), block("stripped_" + trunk),
@@ -22,7 +26,17 @@ final class ShipWood {
                 tile("oak", "dark"), tile(name, "dark"),
                 tile("oak", "deck"), tile(name, "deck")
             ));
+            palette.put(block("stripped_spruce_log_top"), block("stripped_" + trunk + "_top"));
+            for (String source : new String[]{"brig", "raider_brig", "spruce"}) {
+                for (int panel=16; panel<=20; panel++)
+                    palette.put(panel(source,panel),panel(name,panel));
+            }
+            PALETTES.put(wood, Map.copyOf(palette));
         }
+    }
+
+    private static ResourceLocation panel(String name, int id) {
+        return ResourceLocation.tryParse("yblk_ships:textures/entity/watercraft/brig/" + name + "/" + id + ".png");
     }
 
     // Mean RGB of each hull's soft.png, sampled before lighting.

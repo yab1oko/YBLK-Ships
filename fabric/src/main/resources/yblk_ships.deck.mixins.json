@@ -4,6 +4,7 @@
   "package": "com.yab1oko.yblkships.mixins.deck",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "BookSprite",
     "DeckStance", "CrewHands", "DeckStride",
     "ImpactParticles",
     "LampEmission",

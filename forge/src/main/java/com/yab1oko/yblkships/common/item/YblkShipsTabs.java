@@ -18,6 +18,7 @@ public class YblkShipsTabs {
             .title(Component.translatable("creativetab.yblk_ships_tab"))
             .displayItems((pParameters, pOutput) -> {
                 pOutput.accept((ItemLike)YblkShipsItems.SHIPWRIGHT_HAMMER.get());
+                pOutput.accept((ItemLike)YblkShipsItems.SHIPWRIGHT_BOOK.get());
                 pOutput.accept((ItemLike)YblkShipsItems.SHIP_WHEEL.get());
                 pOutput.accept((ItemLike)YblkShipsBlocks.BOAT_FRAME_FULL.get());
                 pOutput.accept((ItemLike)YblkShipsItems.OAR.get());

@@ -167,6 +167,11 @@ public final class CoasterRenderer extends EntityRenderer<Coaster> {
         var lower = com.yab1oko.yblkships.drakkar.SailDesign.read(ship,1);
         var upper = com.yab1oko.yblkships.drakkar.SailDesign.read(ship,2);
         var bow = com.yab1oko.yblkships.drakkar.SailDesign.read(ship,3);
+        float deployment = ship.sailDeployment(partial);
+        float jibDeployment = ship.jibDeployment(partial);
+        float sheetAngle = ship.windSheet(partial);
+        float drive = sheetAngle * 4F + deployment * 540F;
+        float trim = 13.0F + Mth.clamp(sheetAngle, -40.0F, 40.0F);
         for (int batchIndex = 0; batchIndex < this.batches.length; batchIndex++) {
             DrakkarRenderer.Batch batch = CutMesh.apply(ship,this.batches[batchIndex],pose,buffers,light);
             if (ship.assembly().stage() == 0 == batch.mesh().part().equals("yard_frame") && batch.mesh().buildStep() <= ship.assembly().stage()) {
@@ -190,103 +195,99 @@ public final class CoasterRenderer extends EntityRenderer<Coaster> {
                 }
                 if (ShipVertices.hiddenProp(part, ship, distant)) continue;
             if (distant && ShipVertices.fineDetail(part)) continue;
-                if (!part.startsWith("gun")) {
-                    var cloth = this.canvas.get(batch);
-                    var design = cloth == null || !part.equals("square_rig") ? bow : cloth.upper() ? upper : lower;
-                    boolean patterned = cloth != null && (design.motif()!=0 || design.base()!=ship.sail().getId());
-                    if (patterned) texture = SailFabric.texture(design,cloth.bounds());
-                    else if (batch.mesh().texture().endsWith("surface_14.png") && ship.sail() != DyeColor.WHITE) {
-                        texture = new ResourceLocation("yblk_ships", "textures/entity/watercraft/coaster/sails/" + ship.sail().getName() + ".png");
-                    }
+                var cloth = this.canvas.get(batch);
+                var design = cloth == null || !part.equals("square_rig") ? bow : cloth.upper() ? upper : lower;
+                boolean patterned = cloth != null && (design.motif()!=0 || design.base()!=ship.sail().getId());
+                if (patterned) texture = SailFabric.texture(design,cloth.bounds());
+                else if (batch.mesh().texture().endsWith("surface_14.png") && ship.sail() != DyeColor.WHITE) {
+                    texture = new ResourceLocation("yblk_ships", "textures/entity/watercraft/coaster/sails/" + ship.sail().getName() + ".png");
+                }
 
-                    pose.pushPose();
-                    float drive = ship.windSheet(partial) * 4F + ship.sailDeployment(partial) * 540F;
-                    if (batch.mesh().part().equals("trim_gear")) {
-                        float[] center = batch.mesh().pivot();
-                        pose.translate(0, center[1], center[2]);
-                        pose.mulPose(Axis.XP.rotationDegrees(drive));
-                        pose.translate(0, -center[1], -center[2]);
-                    }
-                    float payout = batch.mesh().part().equals("trim_line") ? drive / 2880F : 0;
-                    float trim = 13.0F + Mth.clamp(ship.windSheet(partial), -40.0F, 40.0F);
-                    float[] rig = batch.mesh().pivot();
-                    if (part.equals("square_rig")) {
-                        pose.translate(0.0F, 0.0F, rig[2]);
-                        pose.mulPose(Axis.YP.rotationDegrees(trim));
-                        pose.translate(0.0F, 0.0F, -rig[2]);
-                    }
+                pose.pushPose();
+                if (batch.mesh().part().equals("trim_gear")) {
+                    float[] center = batch.mesh().pivot();
+                    pose.translate(0, center[1], center[2]);
+                    pose.mulPose(Axis.XP.rotationDegrees(drive));
+                    pose.translate(0, -center[1], -center[2]);
+                }
+                float payout = batch.mesh().part().equals("trim_line") ? drive / 2880F : 0;
+                float[] rig = batch.mesh().pivot();
+                if (part.equals("square_rig")) {
+                    pose.translate(0.0F, 0.0F, rig[2]);
+                    pose.mulPose(Axis.YP.rotationDegrees(trim));
+                    pose.translate(0.0F, 0.0F, -rig[2]);
+                }
 
-                    if ("door".equals(batch.mesh().part())) {
-                        pose.translate(24.0F, 0.0F, -46.0F);
-                        pose.mulPose(Axis.YP.rotationDegrees(90.0F * ship.doorAngle(partial)));
-                        pose.translate(-24.0F, 0.0F, 46.0F);
-                    }
+                if ("door".equals(batch.mesh().part())) {
+                    pose.translate(24.0F, 0.0F, -46.0F);
+                    pose.mulPose(Axis.YP.rotationDegrees(90.0F * ship.doorAngle(partial)));
+                    pose.translate(-24.0F, 0.0F, 46.0F);
+                }
 
-                    if ("rudder".equals(batch.mesh().part())) {
-                        float[] pivot = batch.mesh().pivot();
-                        pose.translate(pivot[0], pivot[1], pivot[2]);
-                        pose.mulPose(Axis.YP.rotationDegrees(ship.rudderAngle(partial)));
-                        pose.translate(-pivot[0], -pivot[1], -pivot[2]);
-                    }
+                if ("rudder".equals(batch.mesh().part())) {
+                    float[] pivot = batch.mesh().pivot();
+                    pose.translate(pivot[0], pivot[1], pivot[2]);
+                    pose.mulPose(Axis.YP.rotationDegrees(ship.rudderAngle(partial)));
+                    pose.translate(-pivot[0], -pivot[1], -pivot[2]);
+                }
 
-                    VertexConsumer out = HempLine.material(buffers, texture, ship.wood());
-                    float[] vs = batch.mesh().vertices();
-                    float[] ns = batch.normals();
-                    boolean jib = batch.furled() != null && !part.equals("square_rig");
-                    float deployed = jib ? ship.jibDeployment(partial) : ship.sailDeployment(partial);
-                    float age = ViewOptions.sails ? ship.tickCount + partial : 0;
-                    float relative = (wind.yaw() - yaw - (jib ? 0.0F : trim - 13.0F)) * (float) (Math.PI / 180.0);
-                    float pressure = strength * (jib ? -Mth.sin(relative) : Mth.cos(relative));
-                    if (cloth != null) {
-                        cloth.draw(pose, out, light, deployed, pressure, strength, age, patterned);
-                    } else if (part.equals("yard_brace")) {
-                        float sin = Mth.sin(trim * (float) (Math.PI / 180.0));
-                        float cos = Mth.cos(trim * (float) (Math.PI / 180.0));
-                        for (int i = 0; i < vs.length; i += 5) {
-                            int n = i / 20 * 3;
-                            float x = vs[i], z = vs[i+2];
-                            float t = Mth.clamp((vs[i+1] - rig[0]) / (rig[1] - rig[0]), 0F, 1F);
-                            float dz = z - rig[2];
-                            ShipVertices.emit(out, pose.last(),
-                                Mth.lerp(t, x, x*cos + dz*sin), vs[i+1],
-                                Mth.lerp(t, z, rig[2] + dz*cos - x*sin),
-                                vs[i+3], vs[i+4] + payout, ns[n], ns[n+1], ns[n+2], 1F, light);
+                VertexConsumer out = HempLine.material(buffers, texture, ship.wood());
+                float[] vs = batch.mesh().vertices();
+                float[] ns = batch.normals();
+                boolean jib = batch.furled() != null && !part.equals("square_rig");
+                float deployed = jib ? jibDeployment : deployment;
+                float age = ViewOptions.sails ? ship.tickCount + partial : 0;
+                float relative = (wind.yaw() - yaw - (jib ? 0.0F : trim - 13.0F)) * (float) (Math.PI / 180.0);
+                float pressure = strength * (jib ? -Mth.sin(relative) : Mth.cos(relative));
+                if (cloth != null) {
+                    cloth.draw(pose, out, light, deployed, pressure, strength, age, patterned);
+                } else if (part.equals("yard_brace")) {
+                    float sin = Mth.sin(trim * (float) (Math.PI / 180.0));
+                    float cos = Mth.cos(trim * (float) (Math.PI / 180.0));
+                    for (int i = 0; i < vs.length; i += 5) {
+                        int n = i / 20 * 3;
+                        float x = vs[i], z = vs[i+2];
+                        float t = Mth.clamp((vs[i+1] - rig[0]) / (rig[1] - rig[0]), 0F, 1F);
+                        float dz = z - rig[2];
+                        ShipVertices.emit(out, pose.last(),
+                            Mth.lerp(t, x, x*cos + dz*sin), vs[i+1],
+                            Mth.lerp(t, z, rig[2] + dz*cos - x*sin),
+                            vs[i+3], vs[i+4] + payout, ns[n], ns[n+1], ns[n+2], 1F, light);
+                    }
+                } else {
+                    ShipVertices.rigid(out, pose.last(), batch, payout, 1F, light, ship.isInWater() && batch.mesh().part().equals("fixed") ? 11F : Float.NEGATIVE_INFINITY);
+                }
+
+                if (part.equals("helm")) {
+                    BrigRenderer.drawWheel(ship.wood(), batch.mesh().pivot(), ship.rudderAngle(partial) * 2.5F, pose, buffers, light);
+                }
+
+                if (part.equals("outer_hull") || part.equals("fairing")) {
+                    HullLiveryRenderer.draw(-1, batch, 2.0F, 9, pose, buffers, light);
+                }
+
+                if (part.equals("outer_hull") || part.equals("fairing") || part.equals("fixed") || part.equals("cabin_floor")) {
+                    HullCracks.draw(ship, batch, pose, buffers, light);
+                }
+
+                pose.popPose();
+                if (cloth != null && !Gunnery.scoped(ship)) {
+                    for (int side = 0; side < 2; side++) {
+                        Vector3f end = cloth.clew(side, deployed, pressure, strength, age);
+                        if (!jib) {
+                            end.z = end.z - rig[2];
+                            end.rotateY(trim * (float) (Math.PI / 180.0));
+                            end.z = end.z + rig[2];
                         }
-                    } else {
-                        ShipVertices.rigid(out, pose.last(), batch, payout, 1F, light, ship.isInWater() && batch.mesh().part().equals("fixed") ? 11F : Float.NEGATIVE_INFINITY);
-                    }
 
-                    if (part.equals("helm")) {
-                        BrigRenderer.drawWheel(ship.wood(), batch.mesh().pivot(), ship.rudderAngle(partial) * 2.5F, pose, buffers, light);
-                    }
-
-                    if (part.equals("outer_hull") || part.equals("fairing")) {
-                        HullLiveryRenderer.draw(-1, batch, 2.0F, 9, pose, buffers, light);
-                    }
-
-                    if (part.equals("outer_hull") || part.equals("fairing") || part.equals("fixed") || part.equals("cabin_floor")) {
-                        HullCracks.draw(ship, batch, pose, buffers, light);
-                    }
-
-                    pose.popPose();
-                    if (cloth != null && !Gunnery.scoped(ship)) {
-                        for (int side = 0; side < 2; side++) {
-                            Vector3f end = cloth.clew(side, deployed, pressure, strength, age);
-                            if (!jib) {
-                                end.z = end.z - rig[2];
-                                end.rotateY(trim * (float) (Math.PI / 180.0));
-                                end.z = end.z + rig[2];
-                            }
-
-                            boolean fore = jib || rig[2] > 0.0F;
-                            int sign = side == 0 ? -1 : 1;
-                            if (!jib && vs[1] > 120.0F) {
-                                Vector3f lead = new Vector3f(sign * (fore ? 46 : 52), fore ? 85.0F : 103.0F, 4 + sign * (fore ? 10 : 12));
-                                lead.rotateY(trim * (float) (Math.PI / 180.0));
-                                sheet(ship.wood(),pose, buffers, light, end, lead.x, lead.y, lead.z + rig[2], pressure, age);
-                            } else {
-                                sheet(ship.wood(),pose, buffers, light, end, sign * (fore ? 38 : 40), fore ? 17.12F : 21.05F, fore ? 37.0F : -49.0F, pressure, age);
-                            }
+                        boolean fore = jib || rig[2] > 0.0F;
+                        int sign = side == 0 ? -1 : 1;
+                        if (!jib && vs[1] > 120.0F) {
+                            Vector3f lead = new Vector3f(sign * (fore ? 46 : 52), fore ? 85.0F : 103.0F, 4 + sign * (fore ? 10 : 12));
+                            lead.rotateY(trim * (float) (Math.PI / 180.0));
+                            sheet(ship.wood(),pose, buffers, light, end, lead.x, lead.y, lead.z + rig[2], pressure, age);
+                        } else {
+                            sheet(ship.wood(),pose, buffers, light, end, sign * (fore ? 38 : 40), fore ? 17.12F : 21.05F, fore ? 37.0F : -49.0F, pressure, age);
                         }
                     }
                 }

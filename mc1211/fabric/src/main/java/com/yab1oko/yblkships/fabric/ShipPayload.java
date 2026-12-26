@@ -21,7 +21,6 @@ record ShipPayload<T>(Type<ShipPayload<T>> type,T body) implements CustomPacketP
     static final Type<ShipPayload<SailOrder>> SAIL_ORDER = id("sail_order");
     static final Type<ShipPayload<ChartCourse>> COURSE = id("chart_course");
     static final Type<ShipPayload<Keys>> DECK_INPUT = id("deck_input");
-    static final Type<ShipPayload<Keys>> INPUT = id("input");
     static final Type<ShipPayload<Aim>> GUN_AIM = id("gun_aim");
 
     private static <T> Type<ShipPayload<T>> id(String key) {
@@ -34,10 +33,8 @@ record ShipPayload<T>(Type<ShipPayload<T>> type,T body) implements CustomPacketP
                 buf->new ShipPayload<>(SAIL_ORDER,new SailOrder(buf))));
         c2s.register(COURSE,StreamCodec.of((buf,p)->p.body.write(buf),
                 buf->new ShipPayload<>(COURSE,new ChartCourse(buf))));
-        for (var channel : java.util.List.of(INPUT,DECK_INPUT)) {
-            c2s.register(channel,StreamCodec.of((buf,p)->buf.writeVarInt(p.body.ship).writeByte(p.body.flags),
-                    buf->new ShipPayload<>(channel,new Keys(buf.readVarInt(),buf.readUnsignedByte()))));
-        }
+        c2s.register(DECK_INPUT, StreamCodec.of((buf, p) -> buf.writeVarInt(p.body.ship).writeByte(p.body.flags),
+                buf -> new ShipPayload<>(DECK_INPUT, new Keys(buf.readVarInt(), buf.readUnsignedByte()))));
         c2s.register(GUN_AIM,StreamCodec.of((buf,p)->{
             Aim a=p.body;
             buf.writeVarInt(a.ship).writeByte(a.gun).writeByte(a.action).writeByte(a.elevation).writeByte(a.traverse).writeByte(a.powder);

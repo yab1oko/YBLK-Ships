@@ -1,6 +1,5 @@
 package com.yab1oko.yblkships.common.entity;
 
-import com.yab1oko.yblkships.common.entity.vehicle.AbstractVehicle;
 import com.yab1oko.yblkships.physics.HullImpact;
 import com.yab1oko.yblkships.physics.HullStrike;
 import com.yab1oko.yblkships.drakkar.Brig;
@@ -186,16 +185,7 @@ public class CannonballEntity extends Projectile implements HullImpact {
                 ? BlockInteraction.DESTROY_WITH_DECAY
                 : BlockInteraction.DESTROY;
             CannonballExplosion explosion = new CannonballExplosion(
-                level,
-                this,
-                this.damageSources().explosion(this, this.getOwner()),
-                null,
-                this.getX(),
-                this.getY(0.0625),
-                this.getZ(),
-                radius,
-                false,
-                blockInteraction
+                this, damageSources().explosion(this, getOwner()), radius, blockInteraction
             );
             if (!ForgeEventFactory.onExplosionStart(level, explosion)) {
                 if (impact != null) com.yab1oko.yblkships.drakkar.ShotEffects.burst(level, impact.getLocation(), position(), com.yab1oko.yblkships.drakkar.ShotEffects.hull(impact));
@@ -226,11 +216,7 @@ public class CannonballEntity extends Projectile implements HullImpact {
         if (target instanceof com.yab1oko.yblkships.drakkar.WoodenShip hull
                 && !com.yab1oko.yblkships.drakkar.TimberCuts.of(hull).isEmpty()) return false;
         if (fromSameShip(target)) return false;
-        if (target.getRootVehicle() instanceof AbstractVehicle && this.getOwner() != null && target.getRootVehicle().is(this.getOwner().getRootVehicle())) {
-            return false;
-        } else {
-            return !target.canBeHitByProjectile() ? false : !this.isPassengerOfSameVehicle(target) && !target.noPhysics;
-        }
+        return target.canBeHitByProjectile() && !this.isPassengerOfSameVehicle(target) && !target.noPhysics;
     }
 
     public AABB getBoundingBoxForCulling() {

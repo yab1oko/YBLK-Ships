@@ -18,21 +18,18 @@ import com.yab1oko.yblkships.shipyard.SloopBuild;
 import com.yab1oko.yblkships.util.VanillaWood;
 import java.util.HashMap;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.DefaultedRegistry;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet.Named;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -53,9 +50,22 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class ShipyardCheck {
+    static void equipBuilder(Player player, ItemStack supplies) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(
+            new ResourceLocation("yblk_ships", "shipwright_hammer"))));
+        player.setItemInHand(InteractionHand.OFF_HAND, supplies);
+    }
+
     static List<Item> referenceStations() {
-        TagKey<Item> tag = TagKey.create(Registries.ITEM, new ResourceLocation("yblk_ships", "can_place_in_compartments"));
-        return BuiltInRegistries.ITEM.getTag(tag).orElseThrow().stream().<Item>map(Holder::value).toList();
+        // A fixed expectation independent of the fitting code and data packs.
+        var stations = new ArrayList<>(List.of(Items.BARREL, Items.CHEST, Items.ENDER_CHEST,
+                Items.FURNACE, Items.BLAST_FURNACE, Items.SMOKER, Items.STONECUTTER,
+                Items.CARTOGRAPHY_TABLE, Items.SMITHING_TABLE, Items.GRINDSTONE, Items.LOOM,
+                Items.BREWING_STAND, Items.NOTE_BLOCK, Items.JUKEBOX, Items.CRAFTING_TABLE, Items.SHULKER_BOX));
+        for (DyeColor color : DyeColor.values()) {
+            stations.add(net.minecraft.world.level.block.ShulkerBoxBlock.getBlockByColor(color).asItem());
+        }
+        return stations;
     }
 
     public static void brigLaunchWaterline(GameTestHelper helper, Player builder) {
@@ -116,7 +126,7 @@ public final class ShipyardCheck {
                 for (float yaw : new float[]{0,90,217}) {
                     brig.setYRot(yaw);
                     brig.hardware().tick();
-                    var foot=new net.minecraft.world.phys.Vec3(-1.21,brig.deckHeight(-5.6),-5.6).yRot(-yaw * (float)Math.PI/180);
+                    var foot=new net.minecraft.world.phys.Vec3(-1.53125,brig.deckHeight(-5.6),-5.6).yRot(-yaw * (float)Math.PI/180);
                     builder.setPos(brig.position().add(foot));
                     builder.setYRot(yaw+180);builder.setXRot(0);
                     var ladder=com.yab1oko.yblkships.drakkar.CabinEntrance.ladderAt(builder,brig);
@@ -208,6 +218,7 @@ public final class ShipyardCheck {
         FishingLaunch boat = (FishingLaunch)type.create(helper.getLevel());
         InteractionHand hand = InteractionHand.MAIN_HAND;
         ItemStack original = player.getItemInHand(hand);
+        ItemStack originalSupplies = player.getOffhandItem();
         boolean crouching = player.isShiftKeyDown();
 
         try {
@@ -224,11 +235,14 @@ public final class ShipyardCheck {
                 helper.getLevel().setBlock(LargeShipPlan.position(center, Direction.SOUTH, part), plan.state(part, VanillaWood.OAK, Direction.SOUTH), 2);
             }
 
-            player.setItemInHand(hand, new ItemStack(Items.OAK_PLANKS, 32));
+            equipBuilder(player, new ItemStack(Items.OAK_PLANKS, 32));
             helper.assertTrue(
                 LargeShipPlan.finishFrame(helper.getLevel(), LargeShipPlan.position(center, Direction.SOUTH, plan.pieces.get(0)), player).consumesAction(),
                 "No launch keel"
             );
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new AABB(center).inflate(4), e -> e.getItem().is(FrameBlocks.get("cleat").asItem())).isEmpty(),
+                "Hull conversion duplicated the cleats");
             FishingLaunch launched = (FishingLaunch)helper.getLevel().getEntitiesOfClass(FishingLaunch.class, new AABB(center).inflate(3.0)).get(0);
             DefaultedRegistry<Item> hardware = BuiltInRegistries.ITEM;
             Item[] steps = new Item[]{
@@ -240,11 +254,21 @@ public final class ShipyardCheck {
             };
 
             for (int i = 0; i < steps.length; i++) {
-                player.setItemInHand(hand, new ItemStack(steps[i], 64));
+                ItemStack payment = new ItemStack(steps[i], 64);
+                player.setItemInHand(hand, payment);
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                int before = launched.assembly().requirement().getCount();
+                launched.interact(player, hand);
+                helper.assertTrue(payment.getCount() == 64 && launched.assembly().stage() == i
+                    && launched.assembly().requirement().getCount() == before, "Built without hammer");
+                equipBuilder(player, payment);
+                launched.interact(player, InteractionHand.OFF_HAND);
+                helper.assertTrue(payment.getCount() == 64 && launched.assembly().stage() == i
+                    && launched.assembly().requirement().getCount() == before, "Off-hand click paid twice");
                 int cost = launched.assembly().requirement().getCount();
                 for (int hit = 1; hit <= cost; hit++) {
                     launched.interact(player, hand);
-                    helper.assertTrue(player.getItemInHand(hand).getCount() == (player.getAbilities().instabuild ? 64 : 64 - hit),
+                    helper.assertTrue(player.getOffhandItem().getCount() == (player.getAbilities().instabuild ? 64 : 64 - hit),
                         "Fishing launch consumed wrong amount at stage " + i);
                     if (hit < cost) {
                         helper.assertTrue(launched.assembly().stage() == i && launched.assembly().requirement().getCount() == cost - hit,
@@ -467,6 +491,7 @@ public final class ShipyardCheck {
             helper.assertTrue(copy.isRemoved(), "Severe hull damage did not destroy the launch");
         } finally {
             player.setItemInHand(hand, original);
+            player.setItemInHand(InteractionHand.OFF_HAND, originalSupplies);
             player.setShiftKeyDown(crouching);
         }
 
@@ -498,6 +523,7 @@ public final class ShipyardCheck {
                         int cost = com.yab1oko.yblkships.shipyard.BuildCosts.count(level, flat ? 12 : 11);
                         for (int i = 0; i < cost; i++) {
                             builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wood.getDeckItem(), 8));
+                            builder.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                             level.getBlockState(pos).use(level, builder, InteractionHand.MAIN_HAND, hit);
                             helper.assertTrue(builder.getMainHandItem().getCount() == (builder.getAbilities().instabuild ? 8 : 7),
                                 "First frame step must take one plank");
@@ -509,6 +535,7 @@ public final class ShipyardCheck {
 
                         for (int n = 0; n < frame.getProcessingLimit() * cost; n++) {
                             builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wood.getDeckItem(), 8));
+                            builder.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                             level.getBlockState(pos).use(level, builder, InteractionHand.MAIN_HAND, hit);
                             helper.assertTrue(builder.getMainHandItem().getCount() == (builder.getAbilities().instabuild ? 8 : 7),
                                 "Planking must take one plank");
@@ -550,7 +577,7 @@ public final class ShipyardCheck {
                 BlockState wrong = FrameBlocks.get("wood/watercraft_frame/flat/" + wood.getSerializedName()).defaultBlockState();
                 level.setBlock(cornerPos, wrong, 18);
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(cornerPos), Direction.UP, cornerPos, false);
-                builder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(flat, 8));
+                equipBuilder(builder, new ItemStack(flat, 8));
 
                 for (int n = 0; n < ((ProcessedBoatFrame)wrong.getBlock()).getProcessingLimit(); n++) {
                     level.getBlockState(cornerPos).use(level, builder, InteractionHand.MAIN_HAND, hit);
@@ -626,12 +653,17 @@ public final class ShipyardCheck {
                             new ResourceLocation("yblk_ships", "shipwright_hammer"))));
                         builder.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.APPLE));
                         builder.getInventory().setItem(18, supplies);
+                        buildStep.accept(sites.get(0), builder);
+                        helper.assertTrue(((SloopBuild)ship).step() == i && ((SloopBuild)ship).requirement().getCount() == counts[i]
+                            && supplies.getCount() == counts[i] && builder.getOffhandItem().is(Items.APPLE),
+                            "Sloop pulled materials from inventory at stage " + i);
+                        builder.getInventory().setItem(18, ItemStack.EMPTY);
+                        builder.setItemInHand(InteractionHand.OFF_HAND, supplies);
 
                         for (int j = 0; j < counts[i]; j++) {
                             buildStep.accept(sites.get(0), builder);
-                            helper.assertTrue(builder.getOffhandItem().is(Items.APPLE)
-                                && (builder.getAbilities().instabuild || supplies.getCount() == counts[i] - j - 1),
-                                "Wrong inventory consumption at sloop stage " + i);
+                            helper.assertTrue(supplies.getCount() == (builder.getAbilities().instabuild ? counts[i] : counts[i] - j - 1),
+                                "Wrong off-hand payment at sloop stage " + i);
                             if (i == 6 && j == 2) {
                                 SloopBuild copy = (SloopBuild)ship.getType().create(level);
                                 copy.load(ship.saveWithoutId(new CompoundTag()));
