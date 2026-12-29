@@ -116,4 +116,8 @@ In **V → Ship**, choose **Follow me by water** for a single captain following 
 
 [Report a bug](https://github.com/yab1oko/YBLK-Ships/issues) with your loader, mod version and steps to reproduce it, or join [yab1oko mods on Discord](https://discord.gg/tXMBWwSuRp).
 
-[MIT license](common/src/main/resources/LICENSE.txt) · [Contributors](common/src/main/resources/NOTICE.txt)
+[Upstream MIT license](common/src/main/resources/LICENSE.txt) · [Contributors](common/src/main/resources/NOTICE.txt)
+
+## Licensing
+
+[MPL-2.0 for code and CC BY 4.0 for original assets](LICENSING.md).

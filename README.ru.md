@@ -104,4 +104,8 @@
 
 JEI показывает планы верфи. В сеть попадают поддерживаемые виды рыбы из Aquaculture 2, Tide, Upgrade Aquatic и Hybrid Aquatic, если эти моды доступны для вашего загрузчика. При включённых океанских волнах Physics Mod корабли качаются на волнах.
 
-[Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия MIT](common/src/main/resources/LICENSE.txt) · [Авторы](common/src/main/resources/NOTICE.txt)
+[Сообщить об ошибке](https://github.com/yab1oko/YBLK-Ships/issues) · [Лицензия исходного проекта MIT](common/src/main/resources/LICENSE.txt) · [Авторы](common/src/main/resources/NOTICE.txt)
+
+## Лицензии
+
+[Код под MPL-2.0, оригинальные ресурсы под CC BY 4.0](LICENSING.md).

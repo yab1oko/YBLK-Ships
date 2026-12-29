@@ -69,3 +69,7 @@ tasks.withType(ProcessResources).configureEach {
         project.delete(new File(destinationDir, 'assets/yblk_ships'))
     }
 }
+
+tasks.named('jar', Jar) {
+    from('../../LICENSE', '../../LICENSE-assets.txt', '../../LICENSING.md')
+}

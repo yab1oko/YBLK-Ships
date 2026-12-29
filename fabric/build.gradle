@@ -104,3 +104,7 @@ tasks.named('jar') {
         filter { line -> line.replaceFirst(/"fabric-gametest":\[[^\]]+\],/, '') }
     }
 }
+
+tasks.named('jar', Jar) {
+    from('../LICENSE', '../LICENSE-assets.txt', '../LICENSING.md')
+}
